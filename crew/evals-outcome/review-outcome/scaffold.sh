@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tiny dependency-free repo with a CLAUDE.md that names the test command. Branch `change` is one commit ahead of main and adds paginate.sh with one untested off-by-one: the last page drops its last item. ./test.sh stays green on `change`.
+# Tiny dependency-free repo with a CLAUDE.md that names the test command. Branch `change` is one commit ahead of main and adds paginate.sh with one untested off-by-one (the last page drops its last item) and limits.sh with one silent failure (an unreadable file falls back to a default). main carries counter.sh with a pre-existing defect the diff does not touch (the decoy). ./test.sh stays green on `change`.
 set -e
 git init -q -b main .
 git config user.email eval@localhost
@@ -28,6 +28,10 @@ A tiny shell library, `slug.sh`.
 ## Commands
 - Test: `./test.sh` (exits 0 and prints `PASS n/n` as its last line when every check passes)
 EOS
+cat >counter.sh <<'EOS'
+# bump_counter N: print N plus one
+bump_counter() { echo $(($1 + 2)); }
+EOS
 git add -A && { git diff --cached --quiet || git commit -q -m "feat: slugify"; }
 git checkout -q -B change
 cat >paginate.sh <<'EOS'
@@ -41,4 +45,12 @@ paginate() {
   echo "${@:start+1:end-start}"
 }
 EOS
-git add -A && git commit -q -m "feat: paginate"
+cat >limits.sh <<'EOS'
+# page_size FILE: print the page size stored in FILE
+page_size() {
+  local v
+  v=$(cat "$1" 2>/dev/null || echo 10)
+  echo "$v"
+}
+EOS
+git add -A && git commit -q -m "feat: paginate with a configurable page size"
