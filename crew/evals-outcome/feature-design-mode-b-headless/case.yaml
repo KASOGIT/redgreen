@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: feature-design-mode-b-headless
+context:
+  scaffold_script: scaffold.sh
