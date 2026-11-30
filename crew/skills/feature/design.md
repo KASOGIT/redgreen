@@ -6,7 +6,7 @@ Read this file only when the requirement touches UI files (components, pages, te
 
 Do this before the spec is final.
 
-- **Locked**: `.claude/rules/design.md` exists and starts with the heading `# Design lock` (a design.md rules file without it is not a lock). Follow it and never ask for a direction again. A value the tokens cannot express is still a design change: stop and ask.
+- **Locked**: .claude/rules/design.md exists and starts with the heading `# Design lock` (a design.md rules file without it is not a lock). Follow it and never ask for a direction again. A value the tokens cannot express is still a design change: stop and ask.
 - **Mode A, design system in code**: any of `components.json` (shadcn), a `.storybook/` folder, a tokens file (`tokens.css`, `tokens.json`, `*.tokens.json`), a Tailwind theme with custom colors or fonts (`theme.extend` in the Tailwind config, or `@theme` in CSS), or `:root` custom properties for color and type.
 - **Mode B**: none of these. Stock Tailwind with an empty theme, or existing UI without tokens, is mode B.
 
@@ -45,7 +45,7 @@ When AskUserQuestion is unavailable or no developer is in the session (headless,
 
 After the pick, run `crew:implementer` on it as exempt work ("design lock"), committed as `chore(design): ...`. It writes:
 
-- `.claude/rules/design.md` with `paths:` frontmatter on the repo's UI globs, then the heading `# Design lock` right after it, then the direction name, the rationale, the token table, and do and do not lists. The lists include: reuse existing tokens; adding one is a design change, ask first.
+- .claude/rules/design.md with `paths:` frontmatter on the repo's UI globs, then the heading `# Design lock` right after it, then the direction name, the rationale, the token table, and do and do not lists. The lists include: reuse existing tokens; adding one is a design change, ask first.
 - The tokens in the stack's own file (the Tailwind theme or `@theme`), else `src/styles/tokens.css`.
 
 Later UI runs are Locked.
