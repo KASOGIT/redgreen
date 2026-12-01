@@ -29,7 +29,7 @@ Restate the requirement as literals: inputs, outputs, every error exit, persiste
 
 When the requirement is a plan file (from `/crew:research`), read its Decision, Spec and Test plan. If the Decision is empty or open questions remain, stop and send the user back to `/crew:research <path>`. Otherwise its Spec is the spec, its Test plan feeds the RED brief, and step 2 is skipped.
 
-When the requirement (or the plan file) touches UI files, read `design.md` in this skill's base directory (the path Claude Code prints as "Base directory for this skill") and follow it to set the design mode before the spec is final.
+When the requirement (or the plan file) touches UI files (components, pages, templates, stylesheets; a single CSS rule counts), read `design.md` in this skill's base directory (the path Claude Code prints as "Base directory for this skill") and follow it to set the design mode before the spec is final.
 
 ## 2. Plan
 
@@ -65,7 +65,7 @@ When `openPullRequest` is true in `.claude/crew.json`, end the report with the d
 - What changed (files, one line each)
 - Evidence: the RED failing assertion, the final gate run, type-check and lint results (pasted)
 - Review: table of findings (severity, file:line, fixed / disputed / deferred and why)
-- Visual QA (UI work only): done or skipped, with the reason
+- Visual QA (UI work only), a stylesheet-only change included: done or skipped, with the reason
 - Decisions needed from you, assumptions made
 - Follow-ups
 - Learnings recorded (paths)
