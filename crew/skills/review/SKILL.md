@@ -8,7 +8,7 @@ argument-hint: [base branch, PR number or branch]
 
 Target: $ARGUMENTS (default: the current branch against the base branch named in the project `CLAUDE.md`).
 
-Call crew agents without a `model`: each carries its own. Two exceptions: the review call of step 2, and an agent that failed twice on the same task is re-run once with `model` one tier up (sonnet to opus, opus to fable), never a third time at the same tier. Every agent brief carries a tool-call budget N at or below the called agent's own `Budget:` line, 35 for `crew:code-reviewer` ("at most N tool calls, hand back what you have").
+Call crew agents without a `model`: each carries its own. Two exceptions: the review call of step 2, and an agent that failed twice on the same task is re-run once with `model` one tier up (haiku to sonnet, sonnet to opus, opus to fable), never a third time at the same tier. Every agent brief carries a tool-call budget N at or below the called agent's own `Budget:` line, 35 for `crew:code-reviewer` ("at most N tool calls, hand back what you have").
 
 The review is only independent if it happens in a context that has not seen this conversation, so you do not read the diff or judge it yourself: you scope it, hand it to the reviewer, and check what comes back.
 

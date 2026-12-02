@@ -10,7 +10,7 @@ You are the manager: send the reading to `crew:code-reviewer`, keep only the fin
 
 Target: $ARGUMENTS
 
-Call crew agents without a `model`: each carries its own. One exception: an agent that failed twice on the same task is re-run once with `model` one tier up (sonnet to opus, opus to fable), never a third time at the same tier.
+Call crew agents without a `model`: each carries its own. One exception: an agent that failed twice on the same task is re-run once with `model` one tier up (haiku to sonnet, sonnet to opus, opus to fable), never a third time at the same tier.
 
 1. **Target.** The first word is the lens; if it is not one of the four lenses, ask. Paths default to the whole repo minus generated and vendored folders.
 2. **Scope.** Count files and size only (`git ls-files -- <paths>`), then split the paths into at most 4 areas. Above about 400 files, ask the user to narrow the paths or agree to a sample.
