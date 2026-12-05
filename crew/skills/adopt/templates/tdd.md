@@ -5,7 +5,7 @@ paths:
 
 # Spec first (<PROJECT NAME>)
 
-Applies to feature and fix work that changes behavior. Exempt: pure refactors, logging-only changes, generated files, docs, dependency bumps. The protocol itself (right-reason red, independent oracle, tautology list) is built into the `test-engineer` agent. This file holds what is specific to this repo.
+Applies to feature and fix work that changes behavior. Exempt: pure refactors, logging-only changes, generated files, docs, dependency bumps. The protocol itself (right-reason red, independent oracle, tautology list) is built into the `test-engineer` agent for the delegated lane; the manager follows it in the solo lane of feature. This file holds what is specific to this repo.
 
 ## Commands
 
