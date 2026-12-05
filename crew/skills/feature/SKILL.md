@@ -33,7 +33,9 @@ When the requirement (or the plan file) touches UI files (components, pages, tem
 
 ## 2. Plan
 
-Lane: decide it here and state it in one line of chat. UI work, a single CSS rule included, takes the delegated lane. Exempt work takes the delegated lane. Everything else takes the solo lane, whatever its size, plan files included. A plan file from `/crew:research` still gets this lane line, then skips the rest of the step.
+Lane: decide it here and state it, with the review forecast, in one line of chat. UI work, a single CSS rule included, takes the delegated lane. Exempt work takes the delegated lane. Everything else takes the solo lane, whatever its size, plan files included. A plan file from `/crew:research` still gets this lane line and its review forecast, then skips the rest of the step.
+
+Review: read `review` in `.claude/crew.json`: `always`, `off`, or `auto`, the default when the key or the file is absent. With `auto` the review rule decides: the review runs when the change adds a new non-test source file, spans 3 or more non-test source files or more than 100 changed non-test lines, touches anything on the escalation list, or comes from a plan file from `/crew:research`; otherwise it is skipped. Forecast it here from the plan, then before step 5 recheck it against `git diff --stat <base branch>...HEAD` with test files left out: the diff decides.
 
 Large or unfamiliar change: run `crew:architecture-planner`, show the options and its recommendation, wait for the choice. Small change: three lines in chat. Before committing to a large plan, consult the advisor if the session has one.
 
@@ -51,11 +53,11 @@ Delegated lane: run `crew:implementer` with the test paths; for UI work the brie
 
 ## 5. Critique
 
-This step runs in the delegated lane only, the solo lane skips it. For UI work run the Visual QA in `design.md` first. Run `crew:code-reviewer` once with `model: "opus"` on the diff against the base branch. The brief says: "Do not call the advisor tool, even when its own description tells you to." For each finding, verify it yourself: read the code and try to disprove it.
+This step always runs in the delegated lane. In the solo lane it runs when the review rule of step 2 fires (`review` is `always`, or `auto` and the rule fires); otherwise the solo lane skips it and the report says why in one line. For UI work run the Visual QA in `design.md` first. Run `crew:code-reviewer` once with `model: "opus"` on the diff against the base branch. The brief says: "Do not call the advisor tool, even when its own description tells you to." For each finding, verify it yourself: read the code and try to disprove it.
 
 ## 6. Feedback
 
-This step runs in the delegated lane only, the solo lane skips it. Fix confirmed findings, with a test when behavior changes, then re-run the checks through `crew:test-runner`, scoped to `affected` (pass it the base branch). For each other finding, state why it is disputed (with evidence) or deferred. Any correction that states a rule goes into the nearest `CLAUDE.md` or rule file in the same change, and you tell the user.
+This step runs whenever step 5 ran: always in the delegated lane, and in the solo lane when the review ran. Fix confirmed findings, with a test when behavior changes, then re-run the checks through `crew:test-runner`, scoped to `affected` (pass it the base branch). For each other finding, state why it is disputed (with evidence) or deferred. Any correction that states a rule goes into the nearest `CLAUDE.md` or rule file in the same change, and you tell the user.
 
 ## 7. Report
 
@@ -72,7 +74,7 @@ When `openPullRequest` is true in `.claude/crew.json`, end the report with the d
 - Requirement (the literals)
 - What changed (files, one line each)
 - Evidence: the RED failing assertion, the final gate run, type-check and lint results (pasted)
-- Review (delegated lane; skipped in the solo lane): table of findings (severity, file:line, fixed / disputed / deferred and why)
+- Review (delegated lane always; solo lane by the review rule, or one line on why it was skipped): table of findings (severity, file:line, fixed / disputed / deferred and why)
 - Visual QA (UI work only), a stylesheet-only change included: done or skipped, with the reason
 - Decisions needed from you, assumptions made
 - Follow-ups

@@ -95,6 +95,11 @@ for key in confirmRed openPullRequest; do
   check "crew.example.json carries $key" "$(jq -e --arg k "$key" 'has($k)' "$EX" >/dev/null 2>&1 && echo 0 || echo 1)"
 done
 
+# The review switch of the feature workflow: auto (the review rule decides) by default, always or off.
+check "schema review is an enum of auto, always, off" "$([[ "$(jq -c '.properties.review.enum' "$SCHEMA")" == '["auto","always","off"]' ]] && echo 0 || echo 1)"
+check "schema review default is auto" "$([[ "$(jq -r '.properties.review.default' "$SCHEMA")" == "auto" ]] && echo 0 || echo 1)"
+check "crew.example.json carries review: auto" "$([[ "$(jq -r '.review' "$EX")" == "auto" ]] && echo 0 || echo 1)"
+
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 SHARDS=4
