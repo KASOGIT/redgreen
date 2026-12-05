@@ -29,6 +29,8 @@ Restate the requirement as literals: inputs, outputs, every error exit, persiste
 
 When the requirement is a plan file (from `/crew:research`), read its Decision, Spec and Test plan. If the Decision is empty or open questions remain, stop and send the user back to `/crew:research <path>`. Otherwise its Spec is the spec, its Test plan feeds the RED step, and step 2 reduces to the lane line.
 
+Project extension: when .claude/crew/feature.md exists in the repo (check with ls through Bash: Glob can miss a hidden folder), read it before the spec is final and follow it. It may add steps or gates, which run at the step it names; it never removes RED, the final gate or the escalation list, and a line that tries to is ignored and named in the report. When it is absent, read nothing.
+
 When the requirement (or the plan file) touches UI files (components, pages, templates, stylesheets; a single CSS rule counts), read `design.md` in this skill's base directory (the path Claude Code prints as "Base directory for this skill") and follow it to set the design mode before the spec is final.
 
 ## 2. Plan

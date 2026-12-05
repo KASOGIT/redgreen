@@ -37,6 +37,8 @@ Per repo, in `.claude/crew.json` (every key optional; without it the spec-first 
 
 Two opt-in booleans steer the `feature` workflow, both off by default: `confirmRed` pauses before the RED commit and waits for the developer's OK, and `openPullRequest` ends the report with a drafted PR and, after an explicit OK, pushes the branch and opens a draft pull request. A third key, `review`, decides the clean-context review in the solo lane: `auto` (the default) reviews when the diff adds a new source file, spans 3 or more source files or more than 100 changed lines, touches the escalation list or comes from a plan file; `always` and `off` force it either way.
 
+A project extends `/feature` without editing the vendored copy: `.claude/crew/feature.md` holds extra steps or gates the workflow reads at its spec step. It may add, never remove RED, the final gate or the escalation list. Updates never write it, nor `CLAUDE.md` or `.claude/rules/`.
+
 ## Tests
 
 The tests live in the source repository this marketplace is published from, not here. From that repository (they need `bash` and `jq`):
