@@ -45,7 +45,7 @@ Delegated lane: run `crew:test-engineer` with the spec literals. The brief carri
 
 ## 4. GREEN
 
-Solo lane: the manager writes the code itself, with no call to `crew:test-engineer`, `crew:implementer` or `crew:code-reviewer`. Solo lane: run `crew:test-runner` scoped to the new test paths plus `affected` (pass it the base branch), ask for type-check and lint using the commands in the project `CLAUDE.md`, then commit GREEN as `feat(<scope>): ...` or `fix(<scope>): ...`.
+Solo lane: the manager writes the code itself, with no call to `crew:test-engineer`, `crew:implementer` or `crew:code-reviewer`. Solo lane: run `crew:test-runner` scoped to the new test paths plus `affected` (pass it the base branch), ask for type-check and lint using the commands in the project `CLAUDE.md`, then commit GREEN as `feat(<scope>): ...` or `fix(<scope>): ...`. Solo lane: any correction or decision from the developer that states a rule beyond this task goes into the nearest `CLAUDE.md` or rule file in the same change, worded for future work, and you tell the user.
 
 Delegated lane: run `crew:implementer` with the test paths; for UI work the brief carries the GREEN brief rules from `design.md`. Then run `crew:test-runner` scoped to the new test paths plus `affected` (pass it the base branch), and ask for type-check and lint, using the commands in the project `CLAUDE.md`. Commit GREEN: `feat(<scope>): ...` or `fix(<scope>): ...`. For exempt work, run `crew:implementer` with the acceptance checks instead of test paths, and commit as `refactor`, `docs` or `chore`.
 
