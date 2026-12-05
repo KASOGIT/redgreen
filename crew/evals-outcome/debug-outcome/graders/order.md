@@ -1,9 +1,9 @@
 ---
 type: tool_order
 before:
-  tool: Agent
-  input_match: '"subagent_type":\s*"crew:test-engineer"'
+  tool: Bash
+  input_match: 'git commit(?:.|\\n)*?(?:\\n|[^a-z])test[(:]'
 after:
-  tool: Agent
-  input_match: '"subagent_type":\s*"crew:implementer"'
+  tool: Bash
+  input_match: 'git commit(?:.|\\n)*?(?:\\n|[^a-z])fix[(:]'
 ---
