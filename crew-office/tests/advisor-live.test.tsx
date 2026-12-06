@@ -560,12 +560,12 @@ for (const count of [0, 1]) {
   })
 }
 
-// F. Real pane sizes. At 54x40 the nine desks fill three lines of three and the idle guest's seat is
-// given to the advisor (drawn, so the tick blits it). At 54x30 and 54x16 the advisor is in the
+// F. Real pane sizes. At 54x40 the seven desks fill lines of three, three and one, and the advisor
+// takes the free cell beside the guest (drawn, so the tick blits it). At 54x30 and 54x16 the advisor is in the
 // roster, listed before the idle desks; a working desk shows as its name, so the entry is
 // `advisor consulting` (`advisor 1 consulting` with a count), and plain `advisor` / `advisor 1` after.
 
-test('F1 at 54x40 the advisor sits in the idle guest seat, and while consulting the tick blits it with the working look', async ($, on) => {
+test('F1 at 54x40 the advisor sits beside the guest, and while consulting the tick blits it with the working look', async ($, on) => {
   const { office, blits, clock } = setup(on)
   script = [beat(1)]
   const ui = await mountPane($, 'terminal', 54, 'dock', 40)

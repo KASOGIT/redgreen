@@ -59,17 +59,17 @@ for (const [name, bodyRows] of [
   })
 }
 
-test('R1 the longest label draws as "5: test-engineer", 16 columns', async ($, on) => {
+test('R1 the longest label draws as "1: test-runner", 14 columns, inside the 16 column desk', async ($, on) => {
   world(on)
 
   const ui = await mountPane($, 'terminal', 54, 'dock', 40)
-  const engineer = (await buttonsOf(ui)).find(
-    (one: any) => (one.key ?? one.props.key) === 'view-test-engineer',
+  const runner = (await buttonsOf(ui)).find(
+    (one: any) => (one.key ?? one.props.key) === 'view-test-runner',
   )
   await ui.unmount()
 
-  expect(`${engineer.props.hotkey}: ${buttonText(engineer)}`).toBe('5: test-engineer')
-  expect('5: test-engineer'.length).toBe(16)
+  expect(`${runner.props.hotkey}: ${buttonText(runner)}`).toBe('1: test-runner')
+  expect('1: test-runner'.length).toBe(14)
 })
 
 // R2: tick.test.tsx also asserts the first test after the second tick. ---
@@ -287,21 +287,21 @@ test('R6 format characters in a label become spaces', async ($, on) => {
 
 test('R6 line and paragraph separators in a tool target become spaces', async ($, on) => {
   const { stored } = started(on)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:code-reviewer')
 
   await useToolWith($, 'Grep', { pattern: 'x\u2028y\u2029z' }, 'a1')
 
-  expect(stored().desks.implementer.target).toBe('x y z')
+  expect(stored().desks['code-reviewer'].target).toBe('x y z')
 })
 
 test('R6 format and separator characters in a description, and in a target, become spaces when stored', async ($, on) => {
   const { stored } = started(on)
 
-  await spawn($, 'crew:implementer', 'x‮y z​w')
+  await spawn($, 'crew:code-reviewer', 'x‮y z​w')
   await useToolWith($, 'Edit', { file_path: '/a/b‮c d.ts' }, 'a1')
 
   expect(stored().agents.a1.desc).toBe('x y z w')
-  expect(stored().desks.implementer.target).toBe('b c d.ts')
+  expect(stored().desks['code-reviewer'].target).toBe('b c d.ts')
 })
 
 test('R6 wide characters count two columns: 9 Japanese characters (18 columns) are cut to 7 and an ellipsis in 16', async ($, on) => {
@@ -331,11 +331,11 @@ test('R6 a cut that falls inside an emoji leaves the whole emoji out', async ($,
 test('R6 the desk status counts columns too: "Edit " and 12 Japanese characters are cut to "Edit " and 5 and an ellipsis', async ($, on) => {
   world(on)
   seedOffice(on, EMPTY)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:code-reviewer')
   await useToolWith($, 'Edit', { file_path: '/x/日本語日本語日本語日本語' }, 'a1')
 
   const ui = await mountPane($, 'terminal', 54)
-  const status = await statusOf(ui, 'implementer')
+  const status = await statusOf(ui, 'code-reviewer')
   await ui.unmount()
 
   expect(status).toBe('Edit 日本語日本…')
@@ -343,11 +343,11 @@ test('R6 the desk status counts columns too: "Edit " and 12 Japanese characters 
 
 test('R6 a stored target cut to its limit never ends on half an emoji', async ($, on) => {
   const { stored } = started(on)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:code-reviewer')
 
   await useToolWith($, 'Grep', { pattern: `a${'🙂'.repeat(12)}` }, 'a1')
 
-  const { target } = stored().desks.implementer
+  const { target } = stored().desks['code-reviewer']
   expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(target)).toBe(false)
   expect([...target].length).toBeLessThanOrEqual(24)
   expect(target.startsWith('a🙂🙂')).toBe(true)
@@ -395,7 +395,7 @@ test('R8 a mark expiry keeps the note of the agent that is another desk\'s last 
   await spawn($, 'crew:test-runner') // a1, mark until 6000
   await finishTurn($, 'answer', 'a1')
   await clock.advance(3000)
-  await spawn($, 'crew:implementer') // a2, mark until 9000
+  await spawn($, 'crew:code-reviewer') // a2, mark until 9000
   await finishTurn($, 'answer', 'a2')
 
   await clock.advance(2000)
@@ -405,7 +405,7 @@ test('R8 a mark expiry keeps the note of the agent that is another desk\'s last 
 
   await clock.advance(3000)
   await clock.settle()
-  expect(stored().desks.implementer.mark).toBeUndefined()
+  expect(stored().desks['code-reviewer'].mark).toBeUndefined()
   expect(Object.keys(stored().agents ?? {})).toEqual([])
 })
 
@@ -414,12 +414,12 @@ test('R8 a mark expiry keeps the note of another desk\'s last agent while that d
   await spawn($, 'crew:test-runner') // a1, mark until 6000
   await finishTurn($, 'answer', 'a1')
   await clock.advance(3000)
-  await spawn($, 'crew:implementer') // a2
-  await spawn($, 'crew:implementer') // a3
+  await spawn($, 'crew:code-reviewer') // a2
+  await spawn($, 'crew:code-reviewer') // a3
   await useToolWith($, 'Edit', { file_path: '/a/b.ts' }, 'a3')
   await finishTurn($, 'answer', 'a3')
-  expect(stored().desks.implementer.agentIds).toEqual(['a2'])
-  expect(stored().desks.implementer.last).toBe('a3')
+  expect(stored().desks['code-reviewer'].agentIds).toEqual(['a2'])
+  expect(stored().desks['code-reviewer'].last).toBe('a3')
 
   await clock.advance(2000)
   await clock.settle()
@@ -433,17 +433,17 @@ test('R8 a mark expiry keeps the note of another desk\'s last agent while that d
 test('R9 a label of several lines reaches the task line as its first line, through the poll', async ($, on) => {
   const { clock } = started(on, {
     agents: [
-      agentInfo('a1', 'crew:implementer', 'running', {
+      agentInfo('a1', 'crew:code-reviewer', 'running', {
         label: 'running tests\nsecond line',
       }),
     ],
   })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:code-reviewer')
   await clock.advance(2000)
   await clock.settle()
 
   const ui = await mountPane($, 'terminal', 54, 'dock', 40)
-  const lines = await taskOf(ui, 'implementer')
+  const lines = await taskOf(ui, 'code-reviewer')
   await ui.unmount()
 
   expect(lines?.[0]).toBe('running tests')
@@ -454,11 +454,11 @@ test('R9 a label of several lines reaches the task line as its first line, throu
 
 test('R11 a view that does not answer within 2000 ms is one toast, and the press resolves', async ($, on) => {
   const { clock, toasts, views } = world(on, { viewHangs: true })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:code-reviewer')
   const ui = await mountPane($, 'terminal', 54, 'dock', 40)
   let isDone = false
 
-  const pressed = ui.press({ key: 'view-implementer' }).then((got: unknown) => {
+  const pressed = ui.press({ key: 'view-code-reviewer' }).then((got: unknown) => {
     isDone = true
 
     return got
@@ -472,7 +472,7 @@ test('R11 a view that does not answer within 2000 ms is one toast, and the press
   expect(toasts).toHaveLength(1)
   expect(toasts[0].text).not.toBe('')
   expect(isDone).toBe(true)
-  expect(await pressed).toEqual({ element: 'view-implementer' })
+  expect(await pressed).toEqual({ element: 'view-code-reviewer' })
 
   await clock.advance(10000)
   await ui.unmount()
@@ -485,13 +485,13 @@ const classicBottom = (on: any) => on('classic.SessionStart', () => ({}))
 
 const FULL_OFFICE = {
   desks: {
-    implementer: { agentIds: [], count: 3, last: 'a1', target: 'x.ts', tool: 'Edit' },
+    'code-reviewer': { agentIds: [], count: 3, last: 'a1', target: 'x.ts', tool: 'Edit' },
     'test-runner': { agentIds: [], count: 2, last: 'a2', mark: 'done', until: 6000, outcome: '5s' },
   },
   deskOf: {},
   agents: { a1: { desc: 'one' }, a2: { desc: 'two' } },
   usage: { percent: 41, usd: 0.4 },
-  feed: [{ at: 500, label: 'implementer', text: 'done 5s' }],
+  feed: [{ at: 500, label: 'reviewer', text: 'done 5s' }],
 }
 
 const isEmpty = (value: unknown): boolean =>
@@ -510,13 +510,13 @@ for (const source of ['startup', 'clear'] as const) {
     expect(office.usage).toBeUndefined()
     expect(isEmpty(office.feed)).toBe(true)
     expect(isEmpty(office.agents)).toBe(true)
-    expect(office.desks.implementer.last).toBeUndefined()
+    expect(office.desks['code-reviewer'].last).toBeUndefined()
     expect(office.desks['test-runner'].last).toBeUndefined()
-    expect(office.desks.implementer.count ?? 0).toBe(0)
+    expect(office.desks['code-reviewer'].count ?? 0).toBe(0)
     expect(office.desks['test-runner'].count ?? 0).toBe(0)
     expect(office.desks['test-runner'].mark).toBe('done')
     expect(office.desks['test-runner'].until).toBe(6000)
-    expect(office.desks.implementer.tool).toBe('Edit')
+    expect(office.desks['code-reviewer'].tool).toBe('Edit')
   })
 }
 
@@ -544,11 +544,11 @@ for (const [command, target] of [
 ] as const) {
   test(`R14 the Bash command "${command}" sets the desk target ${target === undefined ? 'unset' : target}`, async ($, on) => {
     const { stored } = started(on)
-    await spawn($, 'crew:implementer')
+    await spawn($, 'crew:code-reviewer')
 
     await useToolWith($, 'Bash', { command }, 'a1')
 
-    expect(stored().desks.implementer.tool).toBe('Bash')
-    expect(stored().desks.implementer.target).toBe(target)
+    expect(stored().desks['code-reviewer'].tool).toBe('Bash')
+    expect(stored().desks['code-reviewer'].target).toBe(target)
   })
 }

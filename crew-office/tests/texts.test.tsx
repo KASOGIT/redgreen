@@ -53,38 +53,38 @@ const run = async ($: any, type: string, reason: 'answer' | 'error' = 'answer') 
 test('a working desk shows its tool and the target of the call', async ($, on) => {
   world(on)
 
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await useToolWith($, 'Edit', { file_path: '/a/b/model.ts' }, 'a1')
 
-  expect(await status($, 'implementer')).toBe('Edit model.ts')
+  expect(await status($, 'architecture-planner')).toBe('Edit model.ts')
 })
 
 test('a count of 2 and a long target cut the status line to the desk width with an ellipsis', async ($, on) => {
   world(on, { ids: ALL })
 
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await run($, 'crew:architecture-planner')
+  await run($, 'crew:architecture-planner')
+  await spawn($, 'crew:architecture-planner')
   await useToolWith($, 'Edit', { file_path: '/a/b/model.ts' }, 'a3')
 
-  expect(await status($, 'implementer')).toBe('2 · Edit model.…')
+  expect(await status($, 'architecture-planner')).toBe('2 · Edit model.…')
 })
 
 test('a status line of exactly 16 characters is not cut at scale 1', async ($, on) => {
   world(on)
 
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await useToolWith($, 'Edit', { file_path: '/a/abcdefghijk' }, 'a1')
 
-  expect(await status($, 'implementer')).toBe('Edit abcdefghijk')
+  expect(await status($, 'architecture-planner')).toBe('Edit abcdefghijk')
 })
 
 test('the status line is cut at 16 at scale 1 and at 32 at scale 2', async ($, on) => {
   world(on, { ids: ALL })
 
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await run($, 'crew:architecture-planner')
+  await run($, 'crew:architecture-planner')
+  await spawn($, 'crew:architecture-planner')
   await useToolWith(
     $,
     'Edit',
@@ -92,8 +92,8 @@ test('the status line is cut at 16 at scale 1 and at 32 at scale 2', async ($, o
     'a3',
   )
 
-  expect(await status($, 'implementer')).toBe('2 · Edit abcdef…')
-  expect(await status($, 'implementer', 100, 80)).toBe(
+  expect(await status($, 'architecture-planner')).toBe('2 · Edit abcdef…')
+  expect(await status($, 'architecture-planner', 100, 80)).toBe(
     '2 · Edit abcdefghijklmnopqrstuv…',
   )
 })
@@ -101,12 +101,12 @@ test('the status line is cut at 16 at scale 1 and at 32 at scale 2', async ($, o
 test('a status line that fits is not cut at scale 2', async ($, on) => {
   world(on, { ids: ALL })
 
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await run($, 'crew:architecture-planner')
+  await run($, 'crew:architecture-planner')
+  await spawn($, 'crew:architecture-planner')
   await useToolWith($, 'Edit', { file_path: '/a/b/model.ts' }, 'a3')
 
-  expect(await status($, 'implementer', 100, 80)).toBe('2 · Edit model.ts')
+  expect(await status($, 'architecture-planner', 100, 80)).toBe('2 · Edit model.ts')
 })
 
 test('a desk whose agent waits shows waiting, whatever its tool', async ($, on) => {
@@ -196,10 +196,10 @@ const OFFICE = {
   desks: {
     manager: { agentIds: ['main'] },
     'test-runner': { agentIds: ['a1'] },
-    implementer: { agentIds: ['a2'] },
+    'architecture-planner': { agentIds: ['a2'] },
     'code-reviewer': { agentIds: [], count: 1 },
   },
-  deskOf: { main: 'manager', a1: 'test-runner', a2: 'implementer' },
+  deskOf: { main: 'manager', a1: 'test-runner', a2: 'architecture-planner' },
 }
 
 for (const [name, usage, bodyColumns, want] of [
@@ -255,13 +255,13 @@ test('the header follows the poll: agents on crew desks, finished runs, usage an
   const { clock } = world(on, {
     agents: [
       agentInfo('a1', 'crew:test-runner', 'running'),
-      agentInfo('a2', 'crew:implementer', 'running'),
+      agentInfo('a2', 'crew:architecture-planner', 'running'),
     ],
     usage: sessionUsage(41, 0.4),
   })
 
   await spawn($, 'crew:test-runner')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await run($, 'crew:code-reviewer')
   await startTurn($)
   await clock.advance(2000)
@@ -283,10 +283,10 @@ for (const [name, surface, bodyColumns, placement] of [
     seedOffice(on, {
       desks: {
         manager: { agentIds: [], mark: 'done', until: 99999, outcome: '2m14s' },
-        implementer: { agentIds: ['a2'], tool: 'Edit', target: 'model.ts', count: 2 },
+        'architecture-planner': { agentIds: ['a2'], tool: 'Edit', target: 'model.ts', count: 2 },
         'code-reviewer': { agentIds: [], mark: 'failed', until: 99999, outcome: 'error' },
       },
-      deskOf: { a2: 'implementer' },
+      deskOf: { a2: 'architecture-planner' },
       usage: { percent: 41, usd: 0.4 },
     })
 
@@ -298,7 +298,7 @@ for (const [name, surface, bodyColumns, placement] of [
     expect(texts).toEqual(
       expectedRows({
         manager: 'done',
-        implementer: '2 · working Edit',
+        architect: '2 · working Edit',
         reviewer: 'failed',
       }),
     )
@@ -316,7 +316,7 @@ for (const [name, panes] of [
     const { clock, statuses } = world(on, { panes: [...panes] })
 
     await spawn($, 'crew:test-runner')
-    await spawn($, 'crew:implementer')
+    await spawn($, 'crew:architecture-planner')
     const { agentId } = await spawn($, 'crew:code-reviewer')
     await finishTurn($, 'answer', agentId)
     await clock.settle()

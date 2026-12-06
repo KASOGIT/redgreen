@@ -21,10 +21,10 @@ import {
 // all-idle row of the short mode has no info lines (10 rows).
 
 const SLOTS = DESKS.map(([slot]) => slot)
-const [MANAGER, RUNNER, RESEARCHER, DEBUGGER, ARCHITECT, ENGINEER, IMPLEMENTER, REVIEWER, GUEST, ADVISOR] =
-  SLOTS as [string, string, string, string, string, string, string, string, string, string]
-// The nine desks that have info lines in a tall pane where the advisor takes the guest's seat.
-const EIGHT = SLOTS.slice(0, 8)
+const [MANAGER, RUNNER, RESEARCHER, DEBUGGER, ARCHITECT, REVIEWER, GUEST, ADVISOR] =
+  SLOTS as [string, string, string, string, string, string, string, string]
+// The seven desks that have info lines in a tall pane: every desk but the advisor.
+const SEVEN = SLOTS.slice(0, 7)
 
 type Seat = { working?: string[]; waiting?: string[]; marked?: string[] }
 
@@ -86,30 +86,30 @@ const hasInfo = (found: Awaited<ReturnType<typeof laid>>, slot: string) =>
 
 // The layout table
 
-test('54 by 16, 2 active: one row of 12 with the 2 active desks and the first idle, a roster of 7 with the advisor first, 14 rows', async ($, on) => {
+test('54 by 16, 2 active: one row of 12 with the 2 active desks and the first idle, a roster of 5 with the advisor first, 14 rows', async ($, on) => {
   world(on)
-  seat(on, { working: [RUNNER, IMPLEMENTER] })
+  seat(on, { working: [RUNNER, REVIEWER] })
 
   const found = await laid($, 54, 16)
 
-  expect(found.grid).toEqual([{ slots: [RUNNER, IMPLEMENTER, MANAGER], height: 12 }])
-  expect(found.roster).toBe('advisor  researcher  debugger  architect  test-engine…')
+  expect(found.grid).toEqual([{ slots: [RUNNER, REVIEWER, MANAGER], height: 12 }])
+  expect(found.roster).toBe('advisor  researcher  debugger  architect  guest')
   expect(found.total).toBe(14)
   expect(hasInfo(found, RUNNER)).toBe(true)
-  expect(hasInfo(found, IMPLEMENTER)).toBe(true)
+  expect(hasInfo(found, REVIEWER)).toBe(true)
 })
 
-test('54 by 24, 2 active: a row of 12, an idle row of 10 without info lines, a roster of 4 with the advisor first, 24 rows', async ($, on) => {
+test('54 by 24, 2 active: a row of 12, an idle row of 10 without info lines, a roster of 2 with the advisor first, 24 rows', async ($, on) => {
   world(on)
-  seat(on, { working: [RUNNER, IMPLEMENTER] })
+  seat(on, { working: [RUNNER, REVIEWER] })
 
   const found = await laid($, 54, 24)
 
   expect(found.grid).toEqual([
-    { slots: [RUNNER, IMPLEMENTER, MANAGER], height: 12 },
+    { slots: [RUNNER, REVIEWER, MANAGER], height: 12 },
     { slots: [RESEARCHER, DEBUGGER, ARCHITECT], height: 10 },
   ])
-  expect(found.roster).toBe('advisor  test-engineer  reviewer  guest')
+  expect(found.roster).toBe('advisor  guest')
   expect(found.total).toBe(24)
   expect(hasInfo(found, RUNNER)).toBe(true)
   for (const slot of [RESEARCHER, DEBUGGER, ARCHITECT]) {
@@ -117,7 +117,7 @@ test('54 by 24, 2 active: a row of 12, an idle row of 10 without info lines, a r
   }
 })
 
-test('54 by 24, none active: two idle rows of 10 without info lines, a roster of 4 with the advisor first, 22 rows', async ($, on) => {
+test('54 by 24, none active: two idle rows of 10 without info lines, a roster of 2 with the advisor first, 22 rows', async ($, on) => {
   world(on)
   seat(on, {})
 
@@ -125,16 +125,16 @@ test('54 by 24, none active: two idle rows of 10 without info lines, a roster of
 
   expect(found.grid).toEqual([
     { slots: [MANAGER, RUNNER, RESEARCHER], height: 10 },
-    { slots: [DEBUGGER, ARCHITECT, ENGINEER], height: 10 },
+    { slots: [DEBUGGER, ARCHITECT, REVIEWER], height: 10 },
   ])
-  expect(found.roster).toBe('advisor  implementer  reviewer  guest')
+  expect(found.roster).toBe('advisor  guest')
   expect(found.total).toBe(22)
   for (const slot of SLOTS) {
     expect(found.info[slot]).toEqual({ task: undefined, meter: undefined })
   }
 })
 
-test('54 by 40: tall, three rows of 13 with a second task line, the advisor in the idle guest seat, 40 rows, no feed and no roster', async ($, on) => {
+test('54 by 40: tall, rows of 3, 3 and 2 of 13 rows with a second task line, the advisor in the free cell beside the guest, 40 rows, no feed and no roster', async ($, on) => {
   world(on)
   await fill($, 25)
 
@@ -143,31 +143,30 @@ test('54 by 40: tall, three rows of 13 with a second task line, the advisor in t
   expect(found.grid).toEqual([
     { slots: SLOTS.slice(0, 3), height: 13 },
     { slots: SLOTS.slice(3, 6), height: 13 },
-    { slots: [IMPLEMENTER, REVIEWER, ADVISOR], height: 13 },
+    { slots: [GUEST, ADVISOR], height: 13 },
   ])
   expect(found.feed).toBe(0)
   expect(found.roster === undefined || found.roster === '').toBe(true)
   expect(found.total).toBe(40)
-  for (const slot of EIGHT) expect(hasInfo(found, slot)).toBe(true)
+  for (const slot of SEVEN) expect(hasInfo(found, slot)).toBe(true)
   expect(hasInfo(found, ADVISOR)).toBe(false)
-  expect(hasInfo(found, GUEST)).toBe(false)
 })
 
-test('54 by 60: tall, three rows of 13 and the advisor alone on a fourth line of 10, no feed, 50 rows', async ($, on) => {
+test('130 by 30: tall, one row of 13 holding the seven and the advisor alone on a second line of 10, no feed, 24 rows', async ($, on) => {
   world(on)
   await fill($, 25)
 
-  const found = await laid($, 54, 60)
+  const found = await laid($, 130, 30)
 
-  expect(found.grid.map(line => line.height)).toEqual([13, 13, 13, 10])
-  expect(found.grid[3]!.slots).toEqual([ADVISOR])
-  expect(found.grid[2]!.slots).toEqual([IMPLEMENTER, REVIEWER, GUEST])
+  expect(found.grid.map(line => line.height)).toEqual([13, 10])
+  expect(found.grid[1]!.slots).toEqual([ADVISOR])
+  expect(found.grid[0]!.slots).toEqual(SEVEN)
   expect(hasInfo(found, ADVISOR)).toBe(false)
   expect(found.feed).toBe(0)
-  expect(found.total).toBe(50)
+  expect(found.total).toBe(24)
 })
 
-test('72 by 40: four desks per row, rows of 4, 4 and 2 with the advisor in the free cell, each 13 rows, 40 rows, no feed', async ($, on) => {
+test('72 by 40: four desks per row, rows of 4 and 4 with the advisor in the free cell, each 13 rows, 27 rows, no feed', async ($, on) => {
   world(on)
   await fill($, 25)
 
@@ -175,14 +174,13 @@ test('72 by 40: four desks per row, rows of 4, 4 and 2 with the advisor in the f
 
   expect(found.grid).toEqual([
     { slots: SLOTS.slice(0, 4), height: 13 },
-    { slots: SLOTS.slice(4, 8), height: 13 },
-    { slots: SLOTS.slice(8), height: 13 },
+    { slots: SLOTS.slice(4), height: 13 },
   ])
   expect(found.feed).toBe(0)
-  expect(found.total).toBe(40)
+  expect(found.total).toBe(27)
 })
 
-test('90 by 24: tall needs 25 rows, so the short mode draws two idle rows of 5 and 4 and the advisor in the free cell of the second, and no roster', async ($, on) => {
+test('90 by 24: tall needs 25 rows, so the short mode draws two idle rows of 5 and 2 and the advisor in the free cell of the second, and no roster', async ($, on) => {
   world(on)
   seat(on, {})
 
@@ -206,7 +204,7 @@ test('90 by 24 with a working desk: short, a row of 12 holding it and an idle ro
 
   expect(found.grid).toEqual([
     { slots: [GUEST, MANAGER, RUNNER, RESEARCHER, DEBUGGER], height: 12 },
-    { slots: [ARCHITECT, ENGINEER, IMPLEMENTER, REVIEWER, ADVISOR], height: 10 },
+    { slots: [ARCHITECT, REVIEWER, ADVISOR], height: 10 },
   ])
 })
 
@@ -233,7 +231,7 @@ test('54 by 37 is the least tall mode: rows of 12 with one task line, no feed', 
 
   const found = await laid($, 54, 37)
 
-  expect(found.grid.map(line => line.slots.length)).toEqual([3, 3, 3])
+  expect(found.grid.map(line => line.slots.length)).toEqual([3, 3, 2])
   expect(found.grid.map(line => line.height)).toEqual([12, 12, 12])
   expect(found.info[RUNNER]!.task).toHaveLength(1)
   expect(found.info[RUNNER]!.meter).toBeDefined()
@@ -241,20 +239,20 @@ test('54 by 37 is the least tall mode: rows of 12 with one task line, no feed', 
   expect(found.total).toBe(37)
 })
 
-test('54 by 36 is short: a working desk and eight idle fit in rows of 12, 10 and 10, the advisor in the idle guest seat and the guest in the roster', async ($, on) => {
+test('54 by 36 is short: a working desk and six idle fit in rows of 12, 10 and 10, the advisor beside the guest and no roster', async ($, on) => {
   world(on)
   seat(on, { working: [MANAGER] })
 
   const found = await laid($, 54, 36)
 
   expect(found.grid.map(line => line.height)).toEqual([12, 10, 10])
-  expect(found.grid.flatMap(line => line.slots)).toEqual([...EIGHT, ADVISOR])
-  expect(found.roster).toBe('guest')
+  expect(found.grid.flatMap(line => line.slots)).toEqual(SLOTS)
+  expect(found.roster === undefined || found.roster === '').toBe(true)
   expect(hasInfo(found, MANAGER)).toBe(true)
   expect(found.info[RUNNER]).toEqual({ task: undefined, meter: undefined })
 })
 
-test('54 by 39 has 2 spare rows, fewer than the 3 desk lines: still no second task line, and the guest roster takes one', async ($, on) => {
+test('54 by 39 has 2 spare rows, fewer than the 3 desk lines: still no second task line, and no roster with the advisor beside the guest', async ($, on) => {
   world(on)
   await fill($, 25)
 
@@ -262,42 +260,42 @@ test('54 by 39 has 2 spare rows, fewer than the 3 desk lines: still no second ta
 
   expect(found.grid.map(line => line.height)).toEqual([12, 12, 12])
   expect(found.info[RUNNER]!.task).toHaveLength(1)
-  expect(found.roster).toBe('guest')
-  expect(found.total).toBe(38)
+  expect(found.roster === undefined || found.roster === '').toBe(true)
+  expect(found.total).toBe(37)
 })
 
-test('54 by 40 has 3 spare rows: the second task line, so two task lines per desk of the eight with info lines', async ($, on) => {
+test('54 by 40 has 3 spare rows: the second task line, so two task lines per desk of the seven with info lines', async ($, on) => {
   world(on)
   await fill($, 25)
 
   const found = await laid($, 54, 40)
 
-  for (const slot of EIGHT) expect(found.info[slot]!.task).toHaveLength(2)
+  for (const slot of SEVEN) expect(found.info[slot]!.task).toHaveLength(2)
   expect(found.info[ADVISOR]).toEqual({ task: undefined, meter: undefined })
 })
 
-test('54 by 42 has 2 rows left: the roster of the guest takes one, no feed', async ($, on) => {
+test('130 by 16 has 2 rows left, too few for the advisor line: the advisor takes the guest seat and the roster of the guest takes one row, no feed', async ($, on) => {
   world(on)
   await fill($, 25)
 
-  const found = await laid($, 54, 42)
+  const found = await laid($, 130, 16)
 
-  expect(found.grid.map(line => line.height)).toEqual([13, 13, 13])
+  expect(found.grid.map(line => line.height)).toEqual([13])
   expect(found.roster).toBe('guest')
   expect(found.feed).toBe(0)
-  expect(found.total).toBe(41)
+  expect(found.total).toBe(15)
 })
 
-test('54 by 43 has 3 rows left: still no feed, 41 rows drawn with the guest roster', async ($, on) => {
+test('130 by 17 has 3 rows left: still no feed, 15 rows drawn with the guest roster', async ($, on) => {
   world(on)
   await fill($, 25)
 
-  const found = await laid($, 54, 43)
+  const found = await laid($, 130, 17)
 
-  expect(found.grid.map(line => line.height)).toEqual([13, 13, 13])
+  expect(found.grid.map(line => line.height)).toEqual([13])
   expect(found.roster).toBe('guest')
   expect(found.feed).toBe(0)
-  expect(found.total).toBe(41)
+  expect(found.total).toBe(15)
 })
 
 test('the short mode draws no feed, whatever the events', async ($, on) => {
@@ -310,14 +308,15 @@ test('the short mode draws no feed, whatever the events', async ($, on) => {
   expect(found.feed).toBe(0)
 })
 
-test('scale 2 at 100 by 61 is tall: three rows of 20, no spare row, the advisor in the guest seat', async ($, on) => {
+test('scale 2 at 100 by 61 is tall: three rows of 20, no spare row, the advisor beside the guest', async ($, on) => {
   world(on)
 
   const found = await laid($, 100, 61)
 
   expect(found.grid.map(line => line.height)).toEqual([20, 20, 20])
+  expect(found.grid[2]!.slots).toEqual([GUEST, ADVISOR])
   expect(found.total).toBe(61)
-  for (const slot of EIGHT) expect(hasInfo(found, slot)).toBe(true)
+  for (const slot of SEVEN) expect(hasInfo(found, slot)).toBe(true)
   expect(hasInfo(found, ADVISOR)).toBe(false)
 })
 
@@ -351,14 +350,14 @@ for (const [bodyColumns, bodyRows] of [
   })
 }
 
-test('54 by 12 is the least short pane: one idle row of 3 desks and a roster of 7 with the advisor first', async ($, on) => {
+test('54 by 12 is the least short pane: one idle row of 3 desks and a roster of 5 with the advisor first', async ($, on) => {
   world(on)
   seat(on, {})
 
   const found = await laid($, 54, 12)
 
   expect(found.grid).toEqual([{ slots: [MANAGER, RUNNER, RESEARCHER], height: 10 }])
-  expect(found.roster).toBe('advisor  debugger  architect  test-engineer  implemen…')
+  expect(found.roster).toBe('advisor  debugger  architect  reviewer  guest')
 })
 
 // Short mode: active first, roster of the folded desks without hotkeys (R10), cut.
@@ -373,7 +372,7 @@ test('the short mode draws working, then waiting, then marked desks, then idle i
     [GUEST, ARCHITECT, RUNNER],
     [MANAGER, RESEARCHER, DEBUGGER],
   ])
-  expect(found.roster).toBe('advisor  test-engineer  implementer  reviewer')
+  expect(found.roster).toBe('advisor  reviewer')
   expect(found.total).toBe(24)
 })
 
@@ -406,19 +405,18 @@ test('F2 54 by 16 with four working desks: manager, test-runner and researcher a
 
   expect(found.grid).toEqual([{ slots: [MANAGER, RUNNER, RESEARCHER], height: 12 }])
   expect(found.roster!.startsWith('debugger*  ')).toBe(true)
-  expect(found.roster).toBe('debugger*  advisor  architect  test-engineer  impleme…')
+  expect(found.roster).toBe('debugger*  advisor  architect  reviewer  guest')
   expect(found.total).toBe(14)
 })
 
-test('F2 undrawn working desks come before undrawn waiting desks, then the idle ones, all cut to the width', async ($, on) => {
+test('F2 undrawn working desks come before undrawn waiting desks, then the advisor and the idle ones', async ($, on) => {
   world(on)
   seat(on, { working: [MANAGER, RUNNER, RESEARCHER, DEBUGGER], waiting: [GUEST] })
 
   const found = await laid($, 54, 16)
 
   expect(found.grid).toEqual([{ slots: [MANAGER, RUNNER, RESEARCHER], height: 12 }])
-  expect(found.roster!.slice(0, 52)).toBe('debugger*  guest*  advisor  architect  test-engineer')
-  expect(found.roster!.endsWith('…')).toBe(true)
+  expect(found.roster).toBe('debugger*  guest*  advisor  architect  reviewer')
 })
 
 // The task line

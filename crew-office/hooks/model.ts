@@ -11,8 +11,6 @@ export const DESKS: ReadonlyArray<readonly [slot: string, label: string]> = [
   ['domain-researcher', 'researcher'],
   ['debugger-analyst', 'debugger'],
   ['architecture-planner', 'architect'],
-  ['test-engineer', 'test-engineer'],
-  ['implementer', 'implementer'],
   ['code-reviewer', 'reviewer'],
   ['guest', 'guest'],
   ['advisor', 'advisor'],
@@ -470,7 +468,7 @@ export const deskStatus = (
 
 const crewCounts = (office: Office): { working: number; done: number } => {
   const desks = Object.entries(office.desks).filter(
-    ([slot]) => slot !== 'manager' && slot !== 'advisor',
+    ([slot]) => slot !== 'manager' && slot !== 'advisor' && DESKS.some(([one]) => one === slot),
   )
 
   return {
@@ -581,7 +579,7 @@ const rankOf = (office: Office, slot: string, now: number): number => {
   return look === 'idle' ? 3 : 2
 }
 
-const NINE = DESKS.map(([slot]) => slot).filter(slot => slot !== 'advisor')
+const SEVEN = DESKS.map(([slot]) => slot).filter(slot => slot !== 'advisor')
 
 const seatAdvisor = (
   lines: string[][],
@@ -591,7 +589,7 @@ const seatAdvisor = (
   isGuestIdle: boolean,
 ): { lines: string[][]; seat: 'drawn' | 'swapped' | 'listed' } => {
   const last = lines[lines.length - 1]
-  if (lines.flat().length === NINE.length && last !== undefined) {
+  if (lines.flat().length === SEVEN.length && last !== undefined) {
     if (last.length < columns) {
       return { lines: [...lines.slice(0, -1), [...last, 'advisor']], seat: 'drawn' }
     }
@@ -623,27 +621,27 @@ export const arrange = (
   const isGuestIdle = rankOf(office, 'guest', now) === 3
   const tall = tallPlan(columns, scale, bodyRows)
   if (tall !== undefined) {
-    const nine = []
-    for (let from = 0; from < NINE.length; from += columns) {
-      nine.push(NINE.slice(from, from + columns))
+    const seven = []
+    for (let from = 0; from < SEVEN.length; from += columns) {
+      seven.push(SEVEN.slice(from, from + columns))
     }
     const left =
       bodyRows -
-      (1 + nine.length * (8 * scale + 4) + (tall.tasks === 2 ? nine.length : 0))
-    const { lines, seat } = seatAdvisor(nine, columns, left, scale, isGuestIdle)
+      (1 + seven.length * (8 * scale + 4) + (tall.tasks === 2 ? seven.length : 0))
+    const { lines, seat } = seatAdvisor(seven, columns, left, scale, isGuestIdle)
     const entry = seat === 'swapped' ? 'guest' : advisorEntry
 
     return {
       scale,
       ...tall,
       lines,
-      info: new Set(NINE),
+      info: new Set(SEVEN),
       ...(seat === 'drawn' || left < 1 ? {} : { roster: cut(entry, bodyColumns) }),
     }
   }
 
-  const ranks = new Map(NINE.map(slot => [slot, rankOf(office, slot, now)]))
-  const ordered = [...NINE].sort((a, b) => ranks.get(a)! - ranks.get(b)!)
+  const ranks = new Map(SEVEN.map(slot => [slot, rankOf(office, slot, now)]))
+  const ordered = [...SEVEN].sort((a, b) => ranks.get(a)! - ranks.get(b)!)
   const rows: string[][] = []
   const info = new Set<string>()
   let from = 0

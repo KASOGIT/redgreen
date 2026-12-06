@@ -42,7 +42,7 @@ test('two crew spawns in one session open the pane twice when it is never listed
 
   await spawn($, 'crew:test-runner')
   await clock.settle()
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await clock.settle()
 
   expect(opens).toEqual([OPEN, OPEN])
@@ -122,7 +122,7 @@ test('after off a crew spawn opens nothing, after on again it opens', async ($, 
 
   await run($, 'on')
   const afterOn = opens.length
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await clock.settle()
   expect(opens.slice(afterOn)).toEqual([OPEN])
 })

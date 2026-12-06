@@ -18,7 +18,7 @@ import {
   world,
 } from './kit'
 
-// The advisor desk: the tenth desk, always drawn idle, never worked by an
+// The advisor desk: the eighth desk, always drawn idle, never worked by an
 // agent. Its count grows by one for each finished advisor use that a main
 // session turn.step reports in serverToolUses. The clock stands at 1000.
 
@@ -95,22 +95,20 @@ const countOf = (office: any): number | undefined => office.stored().desks?.advi
 
 // S1. The desk list
 
-test('S1 the desk list has ten entries, the advisor last, as slot and label', () => {
+test('S1 the desk list has eight entries, the advisor last, as slot and label', () => {
   expect(DESKS.map(([slot, label]) => `${slot}/${label}`)).toEqual([
     'manager/manager',
     'test-runner/test-runner',
     'domain-researcher/researcher',
     'debugger-analyst/debugger',
     'architecture-planner/architect',
-    'test-engineer/test-engineer',
-    'implementer/implementer',
     'code-reviewer/reviewer',
     'guest/guest',
     'advisor/advisor',
   ])
 })
 
-test('S1 the ten Buttons keep hotkeys 0 to 8 for the nine desks and give the advisor 9', async ($, on) => {
+test('S1 the eight Buttons keep hotkeys 0 to 6 for the seven desks and give the advisor 7', async ($, on) => {
   world(on)
 
   const ui = await pane($)
@@ -118,27 +116,25 @@ test('S1 the ten Buttons keep hotkeys 0 to 8 for the nine desks and give the adv
   await ui.unmount()
 
   expect(found.map((one: any) => one.props.hotkey)).toEqual([
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+    '0', '1', '2', '3', '4', '5', '6', '7',
   ])
-  expect(found.map((one: any) => one.key)[9]).toBe('view-advisor')
+  expect(found.map((one: any) => one.key)[7]).toBe('view-advisor')
 })
 
 // S2. No agent sits at the advisor desk
 
-for (const type of ['advisor', 'crew:advisor']) {
+for (const type of ['advisor', 'crew:advisor', 'crew:test-engineer', 'crew:implementer']) {
   test(`S2 an agent of type ${type} lands on the guest desk`, () => {
     expect(deskOfType(type)).toBe('guest')
   })
 }
 
-test('S2 the seven crew types and unknown types map as before, the advisor desk apart', () => {
+test('S2 the five crew types and unknown types map as before, the advisor desk apart', () => {
   const crew = [
     'test-runner',
     'domain-researcher',
     'debugger-analyst',
     'architecture-planner',
-    'test-engineer',
-    'implementer',
     'code-reviewer',
   ]
   expect(crew.map(name => deskOfType(name))).toEqual(crew)
@@ -210,7 +206,7 @@ test('S3 the count survives the end of the 5 second pose and shows 1 · idle', a
 
 test('S3 office state written before the feature (no desks.advisor) reads as idle, then counts from zero', async ($, on) => {
   const { office } = setup(on, {
-    desks: { implementer: { agentIds: [], count: 4 } },
+    desks: { 'code-reviewer': { agentIds: [], count: 4 } },
     deskOf: {},
   })
 
@@ -218,7 +214,7 @@ test('S3 office state written before the feature (no desks.advisor) reads as idl
   await advise($)
 
   expect(countOf(office)).toBe(1)
-  expect(office.stored().desks.implementer).toEqual({ agentIds: [], count: 4 })
+  expect(office.stored().desks['code-reviewer']).toEqual({ agentIds: [], count: 4 })
 })
 
 // S4. Display
@@ -244,7 +240,7 @@ test('S4 the text layout line reads advisor: idle, then advisor: 1 · idle', asy
 
   expect(first.at(-1)).toBe('advisor: idle')
   expect(second.at(-1)).toBe('advisor: 1 · idle')
-  expect(second).toHaveLength(10)
+  expect(second).toHaveLength(8)
 })
 
 test('S4 the advisor desk is drawn with the idle look at count 0, with a count and during the pose', async ($, on) => {
@@ -344,7 +340,7 @@ test('S8 the advisor sprite: 16 rows of 16, palette keys only, the robe colour, 
     for (const one of line) expect(one === '.' || one in PALETTE).toBe(true)
   }
   expect(art!.join('')).toMatch(/u/)
-  for (const [slot] of DESKS.slice(0, 9)) {
+  for (const [slot] of DESKS.slice(0, 7)) {
     expect({ slot, same: SPRITES[slot]!.idle.join('/') === art!.join('/') }).toEqual({
       slot,
       same: false,
@@ -377,28 +373,26 @@ test('S9 pressing the advisor label shows the main conversation, like an idle de
   expect(toasts).toEqual([])
 })
 
-// S10. Layout with the advisor. The rows maths stay those of nine desks; the
-// advisor is added after the nine are placed: in a free cell, on its own last
+// S10. Layout with the advisor. The rows maths stay those of seven desks; the
+// advisor is added after the seven are placed: in a free cell, on its own last
 // line, in the idle guest's seat, or in the roster.
 
-const NINE = [
+const SEVEN = [
   'manager',
   'test-runner',
   'domain-researcher',
   'debugger-analyst',
   'architecture-planner',
-  'test-engineer',
-  'implementer',
   'code-reviewer',
   'guest',
 ]
-const [M, RUN, RES, DEB, ARC, ENG, IMP, REV, GST] = NINE as [
-  string, string, string, string, string, string, string, string, string,
+const [M, RUN, RES, DEB, ARC, REV, GST] = SEVEN as [
+  string, string, string, string, string, string, string,
 ]
 const WORKING: Record<string, string[]> = {
   none: [],
-  two: [RUN, IMP],
-  seven: [RUN, RES, DEB, ARC, ENG, IMP, REV],
+  two: [RUN, REV],
+  five: [RUN, RES, DEB, ARC, REV],
   guest: [GST],
 }
 
@@ -447,9 +441,9 @@ const laid = async ($: any, bodyColumns: number, bodyRows: number) => {
   }
 }
 
-// Row maths, for nine desks and a cap of ten per row.
+// Row maths, for seven desks and a cap of ten per row.
 
-test('S10 tall mode needs 1 + ceil(9 / columns) * (8 * scale + 4) rows, a second task line once the spare rows reach the lines', () => {
+test('S10 tall mode needs 1 + ceil(7 / columns) * (8 * scale + 4) rows, a second task line once the spare rows reach the lines', () => {
   expect(tallPlan(3, 1, 36)).toBeUndefined()
   expect(tallPlan(3, 1, 37)).toEqual({ tasks: 1 })
   expect(tallPlan(3, 1, 39)).toEqual({ tasks: 1 })
@@ -457,20 +451,25 @@ test('S10 tall mode needs 1 + ceil(9 / columns) * (8 * scale + 4) rows, a second
   expect(tallPlan(3, 2, 60)).toBeUndefined()
   expect(tallPlan(3, 2, 61)).toEqual({ tasks: 1 })
   expect(tallPlan(3, 2, 64)).toEqual({ tasks: 2 })
-  expect(tallPlan(1, 1, 108)).toBeUndefined()
-  expect(tallPlan(1, 1, 109)).toEqual({ tasks: 1 })
+  expect(tallPlan(1, 1, 84)).toBeUndefined()
+  expect(tallPlan(1, 1, 85)).toEqual({ tasks: 1 })
+  expect(tallPlan(7, 1, 12)).toBeUndefined()
+  expect(tallPlan(7, 1, 13)).toEqual({ tasks: 1 })
+  expect(tallPlan(7, 1, 14)).toEqual({ tasks: 2 })
   expect(tallPlan(9, 1, 12)).toBeUndefined()
   expect(tallPlan(9, 1, 13)).toEqual({ tasks: 1 })
 })
 
-test('S10 scale 2 needs 1 + ceil(9 / perRow2) * 20 rows and the per-row cap is ten', () => {
+test('S10 scale 2 needs 1 + ceil(7 / perRow2) * 20 rows and the per-row cap is ten', () => {
   const table: Array<[number, number, { columns: number; scale: number }]> = [
     [100, 60, { columns: 5, scale: 1 }],
     [100, 61, { columns: 3, scale: 2 }],
-    [66, 100, { columns: 3, scale: 1 }],
-    [66, 101, { columns: 2, scale: 2 }],
-    [32, 180, { columns: 1, scale: 1 }],
-    [32, 181, { columns: 1, scale: 2 }],
+    [66, 80, { columns: 3, scale: 1 }],
+    [66, 81, { columns: 2, scale: 2 }],
+    [32, 140, { columns: 1, scale: 1 }],
+    [32, 141, { columns: 1, scale: 2 }],
+    [130, 60, { columns: 7, scale: 1 }],
+    [250, 21, { columns: 7, scale: 2 }],
     [304, 20, { columns: 10, scale: 1 }],
     [304, 21, { columns: 9, scale: 2 }],
     [160, 12, { columns: 9, scale: 1 }],
@@ -487,88 +486,88 @@ test('S10 scale 2 needs 1 + ceil(9 / perRow2) * 20 rows and the per-row cap is t
   }
 })
 
-// A. Parity: the nine desks are laid out as before the advisor existed. Each
-// row is [bodyColumns, bodyRows, working set, scale, task lines, lines of the
-// nine as indexes into NINE, desks with info lines, the complete roster names,
-// whether the roster text was cut], read off the layout at d3344b7.
+// A. Parity: the seven desks are laid out by the rows maths alone. Each row is
+// [bodyColumns, bodyRows, working set, scale, task lines, lines of the seven as
+// indexes into SEVEN, desks with info lines, the complete roster names, whether
+// the roster text was cut], worked out from the layout rules.
 type Before = [
   number, number, string, number, number, number[][], number[], string[], boolean,
 ]
 const BEFORE: Before[] = [
-  [18, 40, 'none', 1, 0, [[0],[1],[2]], [], ['debugger'], true],
-  [18, 40, 'two', 1, 1, [[1],[6],[0]], [1,6], ['researcher'], true],
-  [18, 40, 'seven', 1, 1, [[1],[2],[3]], [1,2,3], ['architect*'], true],
-  [34, 30, 'none', 1, 0, [[0,1],[2,3]], [], ['architect', 'test-engineer'], true],
-  [34, 30, 'two', 1, 1, [[1,6],[0,2]], [1,6], ['debugger', 'architect'], true],
-  [34, 30, 'seven', 1, 1, [[1,2],[3,4]], [1,2,3,4], ['test-engineer*', 'implementer*'], true],
-  [54, 12, 'none', 1, 0, [[0,1,2]], [], ['debugger', 'architect', 'test-engineer', 'implementer'], true],
-  [54, 12, 'two', 1, 0, [[1,6,0]], [], ['researcher', 'debugger', 'architect', 'test-engineer'], true],
-  [54, 12, 'seven', 1, 0, [[1,2,3]], [], ['architect*', 'test-engineer*', 'implementer*', 'reviewer*'], true],
-  [54, 16, 'none', 1, 0, [[0,1,2]], [], ['debugger', 'architect', 'test-engineer', 'implementer'], true],
-  [54, 16, 'two', 1, 1, [[1,6,0]], [1,6], ['researcher', 'debugger', 'architect', 'test-engineer'], true],
-  [54, 16, 'seven', 1, 1, [[1,2,3]], [1,2,3], ['architect*', 'test-engineer*', 'implementer*', 'reviewer*'], true],
-  [54, 24, 'none', 1, 0, [[0,1,2],[3,4,5]], [], ['implementer', 'reviewer', 'guest'], false],
-  [54, 24, 'two', 1, 1, [[1,6,0],[2,3,4]], [1,6], ['test-engineer', 'reviewer', 'guest'], false],
-  [54, 24, 'seven', 1, 1, [[1,2,3]], [1,2,3], ['architect*', 'test-engineer*', 'implementer*', 'reviewer*'], true],
-  [54, 36, 'none', 1, 0, [[0,1,2],[3,4,5],[6,7,8]], [], [], false],
-  [54, 36, 'two', 1, 1, [[1,6,0],[2,3,4],[5,7,8]], [1,6], [], false],
-  [54, 36, 'seven', 1, 1, [[1,2,3],[4,5,6]], [1,2,3,4,5,6], ['reviewer*', 'manager', 'guest'], false],
-  [54, 37, 'none', 1, 1, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 37, 'two', 1, 1, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 37, 'seven', 1, 1, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 40, 'none', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 40, 'two', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 40, 'seven', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 40, 'guest', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 44, 'none', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 44, 'two', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 44, 'seven', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 60, 'none', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 60, 'two', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 60, 'seven', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [54, 60, 'guest', 1, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [72, 40, 'none', 1, 2, [[0,1,2,3],[4,5,6,7],[8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [72, 40, 'two', 1, 2, [[0,1,2,3],[4,5,6,7],[8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [72, 40, 'seven', 1, 2, [[0,1,2,3],[4,5,6,7],[8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [90, 24, 'none', 1, 0, [[0,1,2,3,4],[5,6,7,8]], [], [], false],
-  [90, 24, 'two', 1, 1, [[1,6,0,2,3],[4,5,7,8]], [1,6], [], false],
-  [90, 24, 'seven', 1, 1, [[1,2,3,4,5]], [1,2,3,4,5], ['implementer*', 'reviewer*', 'manager', 'guest'], false],
-  [90, 40, 'none', 1, 2, [[0,1,2,3,4],[5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [90, 40, 'two', 1, 2, [[0,1,2,3,4],[5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [90, 40, 'seven', 1, 2, [[0,1,2,3,4],[5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [100, 61, 'none', 2, 1, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [100, 61, 'two', 2, 1, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [100, 61, 'seven', 2, 1, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [100, 61, 'guest', 2, 1, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [100, 70, 'none', 2, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [100, 70, 'two', 2, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [100, 70, 'seven', 2, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [112, 40, 'none', 1, 2, [[0,1,2,3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [112, 40, 'two', 1, 2, [[0,1,2,3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [112, 40, 'seven', 1, 2, [[0,1,2,3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [112, 65, 'none', 2, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [112, 65, 'two', 2, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [112, 65, 'seven', 2, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [112, 65, 'guest', 2, 2, [[0,1,2],[3,4,5],[6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [160, 13, 'none', 1, 1, [[0,1,2,3,4,5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [160, 13, 'two', 1, 1, [[0,1,2,3,4,5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [160, 13, 'seven', 1, 1, [[0,1,2,3,4,5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [178, 12, 'none', 1, 0, [[0,1,2,3,4,5,6,7,8]], [], [], false],
-  [178, 12, 'two', 1, 0, [[1,6,0,2,3,4,5,7,8]], [], [], false],
-  [178, 12, 'seven', 1, 0, [[1,2,3,4,5,6,7,0,8]], [], [], false],
-  [178, 13, 'none', 1, 1, [[0,1,2,3,4,5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [178, 13, 'two', 1, 1, [[0,1,2,3,4,5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [178, 13, 'seven', 1, 1, [[0,1,2,3,4,5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [304, 21, 'none', 2, 1, [[0,1,2,3,4,5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [304, 21, 'two', 2, 1, [[0,1,2,3,4,5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [304, 21, 'seven', 2, 1, [[0,1,2,3,4,5,6,7,8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [66, 101, 'none', 2, 1, [[0,1],[2,3],[4,5],[6,7],[8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [66, 101, 'two', 2, 1, [[0,1],[2,3],[4,5],[6,7],[8]], [0,1,2,3,4,5,6,7,8], [], false],
-  [66, 101, 'seven', 2, 1, [[0,1],[2,3],[4,5],[6,7],[8]], [0,1,2,3,4,5,6,7,8], [], false],
+  [18, 40, 'none', 1, 0, [[0],[1],[2]], [], ['debugger', 'architect', 'reviewer', 'guest'], true],
+  [18, 40, 'two', 1, 1, [[1],[5],[0]], [1,5], ['researcher', 'debugger', 'architect', 'guest'], true],
+  [18, 40, 'five', 1, 1, [[1],[2],[3]], [1,2,3], ['architect*', 'reviewer*', 'manager', 'guest'], true],
+  [34, 30, 'none', 1, 0, [[0,1],[2,3]], [], ['architect', 'reviewer', 'guest'], true],
+  [34, 30, 'two', 1, 1, [[1,5],[0,2]], [1,5], ['debugger', 'architect', 'guest'], true],
+  [34, 30, 'five', 1, 1, [[1,2],[3,4]], [1,2,3,4], ['reviewer*', 'manager', 'guest'], true],
+  [54, 12, 'none', 1, 0, [[0,1,2]], [], ['debugger', 'architect', 'reviewer', 'guest'], false],
+  [54, 12, 'two', 1, 0, [[1,5,0]], [], ['researcher', 'debugger', 'architect', 'guest'], false],
+  [54, 12, 'five', 1, 0, [[1,2,3]], [], ['architect*', 'reviewer*', 'manager', 'guest'], false],
+  [54, 16, 'none', 1, 0, [[0,1,2]], [], ['debugger', 'architect', 'reviewer', 'guest'], false],
+  [54, 16, 'two', 1, 1, [[1,5,0]], [1,5], ['researcher', 'debugger', 'architect', 'guest'], false],
+  [54, 16, 'five', 1, 1, [[1,2,3]], [1,2,3], ['architect*', 'reviewer*', 'manager', 'guest'], false],
+  [54, 24, 'none', 1, 0, [[0,1,2],[3,4,5]], [], ['guest'], false],
+  [54, 24, 'two', 1, 1, [[1,5,0],[2,3,4]], [1,5], ['guest'], false],
+  [54, 24, 'five', 1, 1, [[1,2,3]], [1,2,3], ['architect*', 'reviewer*', 'manager', 'guest'], false],
+  [54, 36, 'none', 1, 0, [[0,1,2],[3,4,5],[6]], [], [], false],
+  [54, 36, 'two', 1, 1, [[1,5,0],[2,3,4],[6]], [1,5], [], false],
+  [54, 36, 'five', 1, 1, [[1,2,3],[4,5,0],[6]], [1,2,3,4,5], [], false],
+  [54, 37, 'none', 1, 1, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 37, 'two', 1, 1, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 37, 'five', 1, 1, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 40, 'none', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 40, 'two', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 40, 'five', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 40, 'guest', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 44, 'none', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 44, 'two', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 44, 'five', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 60, 'none', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 60, 'two', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 60, 'five', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [54, 60, 'guest', 1, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [72, 40, 'none', 1, 2, [[0,1,2,3],[4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [72, 40, 'two', 1, 2, [[0,1,2,3],[4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [72, 40, 'five', 1, 2, [[0,1,2,3],[4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [90, 24, 'none', 1, 0, [[0,1,2,3,4],[5,6]], [], [], false],
+  [90, 24, 'two', 1, 1, [[1,5,0,2,3],[4,6]], [1,5], [], false],
+  [90, 24, 'five', 1, 1, [[1,2,3,4,5],[0,6]], [1,2,3,4,5], [], false],
+  [90, 40, 'none', 1, 2, [[0,1,2,3,4],[5,6]], [0,1,2,3,4,5,6], [], false],
+  [90, 40, 'two', 1, 2, [[0,1,2,3,4],[5,6]], [0,1,2,3,4,5,6], [], false],
+  [90, 40, 'five', 1, 2, [[0,1,2,3,4],[5,6]], [0,1,2,3,4,5,6], [], false],
+  [100, 61, 'none', 2, 1, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [100, 61, 'two', 2, 1, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [100, 61, 'five', 2, 1, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [100, 61, 'guest', 2, 1, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [100, 70, 'none', 2, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [100, 70, 'two', 2, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [100, 70, 'five', 2, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [112, 40, 'none', 1, 2, [[0,1,2,3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [112, 40, 'two', 1, 2, [[0,1,2,3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [112, 40, 'five', 1, 2, [[0,1,2,3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [112, 65, 'none', 2, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [112, 65, 'two', 2, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [112, 65, 'five', 2, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [112, 65, 'guest', 2, 2, [[0,1,2],[3,4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [160, 13, 'none', 1, 1, [[0,1,2,3,4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [160, 13, 'two', 1, 1, [[0,1,2,3,4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [160, 13, 'five', 1, 1, [[0,1,2,3,4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [178, 12, 'none', 1, 0, [[0,1,2,3,4,5,6]], [], [], false],
+  [178, 12, 'two', 1, 0, [[1,5,0,2,3,4,6]], [], [], false],
+  [178, 12, 'five', 1, 0, [[1,2,3,4,5,0,6]], [], [], false],
+  [178, 13, 'none', 1, 1, [[0,1,2,3,4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [178, 13, 'two', 1, 1, [[0,1,2,3,4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [178, 13, 'five', 1, 1, [[0,1,2,3,4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [304, 21, 'none', 2, 1, [[0,1,2,3,4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [304, 21, 'two', 2, 1, [[0,1,2,3,4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [304, 21, 'five', 2, 1, [[0,1,2,3,4,5,6]], [0,1,2,3,4,5,6], [], false],
+  [66, 101, 'none', 2, 2, [[0,1],[2,3],[4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [66, 101, 'two', 2, 2, [[0,1],[2,3],[4,5],[6]], [0,1,2,3,4,5,6], [], false],
+  [66, 101, 'five', 2, 2, [[0,1],[2,3],[4,5],[6]], [0,1,2,3,4,5,6], [], false],
 ]
 
 for (const [cols, rows, set, scale, tasks, lines, info, roster, cut] of BEFORE) {
-  test(`S10 A parity at ${cols} by ${rows} with ${set} working: scale, task lines, lines, info and roster of the nine are as before`, async ($, on) => {
+  test(`S10 A parity at ${cols} by ${rows} with ${set} working: scale, task lines, lines, info and roster of the seven follow the rows maths`, async ($, on) => {
     world(on)
     seat(on, { working: WORKING[set]! })
 
@@ -580,14 +579,14 @@ for (const [cols, rows, set, scale, tasks, lines, info, roster, cut] of BEFORE) 
         line
           .map(slot => (slot === 'advisor' ? (swapped ? GST : undefined) : slot))
           .filter((slot): slot is string => slot !== undefined)
-          .map(slot => NINE.indexOf(slot)),
+          .map(slot => SEVEN.indexOf(slot)),
       )
       .filter(line => line.length > 0)
     expect(seen).toEqual(lines)
     expect(found.scale).toBe(scale)
-    const withInfo = NINE.map((slot, at) => [slot, at] as const)
+    const withInfo = SEVEN.map((slot, at) => [slot, at] as const)
       .filter(([slot]) => found.info[slot]!.task !== undefined)
-    expect(withInfo.map(([, at]) => at)).toEqual(swapped ? info.filter(at => at !== 8) : info)
+    expect(withInfo.map(([, at]) => at)).toEqual(swapped ? info.filter(at => at !== 6) : info)
     if (withInfo.length > 0) expect(found.info[withInfo[0]![0]]!.task).toHaveLength(tasks)
     expect(found.hasInfo('advisor')).toBe(false)
     const names = (found.roster ?? '')
@@ -602,103 +601,138 @@ for (const [cols, rows, set, scale, tasks, lines, info, roster, cut] of BEFORE) 
   })
 }
 
-// C. Where the advisor goes.
+// C. Where the advisor goes. Seven desks fill their last line only at one or
+// seven a line: 130 columns hold seven at scale 1, 250 columns at scale 2.
 
-test('S10 C1 all nine drawn and a free cell on the last line: the advisor sits in it, 112 by 40 draws lines of 6 and 4', async ($, on) => {
+test('S10 C1 all seven drawn and a free cell on the last line: the advisor sits in it, 112 by 40 draws lines of 6 and 2', async ($, on) => {
   world(on)
   seat(on)
 
   const found = await laid($, 112, 40)
 
-  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC, ENG], [IMP, REV, GST, 'advisor']])
+  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC, REV], [GST, 'advisor']])
   expect(found.heights).toEqual([13, 13])
-  for (const slot of NINE) expect(found.hasInfo(slot)).toBe(true)
+  for (const slot of SEVEN) expect(found.hasInfo(slot)).toBe(true)
   expect(found.hasInfo('advisor')).toBe(false)
   expect(found.roster === undefined || found.roster === '').toBe(true)
 })
 
-test('S10 C1 in a short pane with all nine drawn the advisor takes the free cell too: 90 by 24 draws lines of 5 and 5', async ($, on) => {
+test('S10 C1 in a short pane with all seven drawn the advisor takes the free cell too: 90 by 24 draws lines of 5 and 3', async ($, on) => {
   world(on)
   seat(on)
 
   const found = await laid($, 90, 24)
 
-  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC], [ENG, IMP, REV, GST, 'advisor']])
+  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC], [REV, GST, 'advisor']])
   expect(found.roster === undefined || found.roster === '').toBe(true)
 })
 
-test('S10 C1 178 columns draw one line of ten, the nine in their line and the advisor after them', async ($, on) => {
+test('S10 C1 at 54 by 40 the seven take lines of 3, 3 and 1 and the advisor sits beside the guest', async ($, on) => {
+  world(on)
+  seat(on)
+
+  const found = await laid($, 54, 40)
+
+  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, REV], [GST, 'advisor']])
+  expect(found.heights).toEqual([13, 13, 13])
+  expect(found.roster === undefined || found.roster === '').toBe(true)
+})
+
+test('S10 C1 in a short pane with the manager working the advisor sits beside the guest: 54 by 36', async ($, on) => {
+  world(on)
+  seat(on, { working: [M] })
+
+  const found = await laid($, 54, 36)
+
+  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, REV], [GST, 'advisor']])
+  expect(found.heights).toEqual([12, 10, 10])
+  expect(found.roster === undefined || found.roster === '').toBe(true)
+})
+
+test('S10 C1 112 by 65 is scale 2 with 3 desks a line and the advisor beside the guest', async ($, on) => {
+  world(on)
+  seat(on)
+
+  const found = await laid($, 112, 65)
+
+  expect(found.scale).toBe(2)
+  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, REV], [GST, 'advisor']])
+  expect(found.heights).toEqual([21, 21, 21])
+  expect(found.roster === undefined || found.roster === '').toBe(true)
+})
+
+test('S10 C1 178 columns draw one line, the seven in their line and the advisor after them', async ($, on) => {
   world(on)
   seat(on)
 
   const tall = await laid($, 178, 13)
   const short = await laid($, 178, 12)
 
-  expect(tall.slots).toEqual([[...NINE, 'advisor']])
-  expect(short.slots).toEqual([[...NINE, 'advisor']])
+  expect(tall.slots).toEqual([[...SEVEN, 'advisor']])
+  expect(short.slots).toEqual([[...SEVEN, 'advisor']])
   expect(tall.hasInfo('advisor')).toBe(false)
 })
 
-test('S10 C2 all nine drawn and no free cell: with 10 rows left the advisor gets its own last line of 10, at 54 by 50', async ($, on) => {
+test('S10 C2 all seven drawn and no free cell: with 10 rows left the advisor gets its own last line of 10, at 130 by 24', async ($, on) => {
   world(on)
   seat(on)
 
-  const found = await laid($, 54, 50)
+  const found = await laid($, 130, 24)
 
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, GST], ['advisor']])
-  expect(found.heights).toEqual([13, 13, 13, 10])
-  expect(found.total).toBe(50)
+  expect(found.slots).toEqual([SEVEN, ['advisor']])
+  expect(found.heights).toEqual([13, 10])
+  expect(found.total).toBe(24)
   expect(found.hasInfo('advisor')).toBe(false)
   expect(found.roster === undefined || found.roster === '').toBe(true)
 })
 
-test('S10 C2 54 by 53 and 54 by 60 give the advisor its own fourth line and the guest keeps its seat', async ($, on) => {
+test('S10 C2 130 by 27 and 130 by 34 give the advisor its own second line and the guest keeps its seat', async ($, on) => {
   world(on)
   seat(on)
 
-  for (const rows of [53, 60]) {
-    const found = await laid($, 54, rows)
+  for (const rows of [27, 34]) {
+    const found = await laid($, 130, rows)
 
-    expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, GST], ['advisor']])
+    expect(found.slots).toEqual([SEVEN, ['advisor']])
   }
 })
 
-test('S10 C2 at 54 by 49 only 9 rows are left, not the 10 an extra line needs: the advisor takes the guest seat', async ($, on) => {
+test('S10 C2 at 130 by 23 only 9 rows are left, not the 10 an extra line needs: the advisor takes the guest seat', async ($, on) => {
   world(on)
   seat(on)
 
-  const found = await laid($, 54, 49)
+  const found = await laid($, 130, 23)
 
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, 'advisor']])
+  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC, REV, 'advisor']])
   expect(found.roster).toBe('guest')
 })
 
-test('S10 C2 at scale 2 an own line needs 18 rows left: 100 by 82 gets one of 18 rows, 100 by 81 leaves 17 and the advisor takes the guest seat', async ($, on) => {
+test('S10 C2 at scale 2 an own line needs 18 rows left: 250 by 40 gets one of 18 rows, 250 by 39 leaves 17 and the advisor takes the guest seat', async ($, on) => {
   world(on)
   seat(on)
 
-  const own = await laid($, 100, 82)
-  const seated = await laid($, 100, 81)
+  const own = await laid($, 250, 40)
+  const seated = await laid($, 250, 39)
 
   expect(own.scale).toBe(2)
-  expect(own.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, GST], ['advisor']])
-  expect(own.heights).toEqual([21, 21, 21, 18])
+  expect(own.slots).toEqual([SEVEN, ['advisor']])
+  expect(own.heights).toEqual([21, 18])
   expect(seated.scale).toBe(2)
-  expect(seated.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, 'advisor']])
+  expect(seated.slots).toEqual([[M, RUN, RES, DEB, ARC, REV, 'advisor']])
   expect(seated.roster).toBe('guest')
 })
 
-test('S10 C3 54 by 40 with nobody working: the advisor takes the idle guest seat, no roster, info for the eight others', async ($, on) => {
+test('S10 C3 130 by 14 with nobody working: the advisor takes the idle guest seat, no roster, info for the six others', async ($, on) => {
   world(on)
   seat(on)
 
-  const found = await laid($, 54, 40)
+  const found = await laid($, 130, 14)
 
   expect(found.scale).toBe(1)
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, 'advisor']])
-  expect(found.heights).toEqual([13, 13, 13])
+  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC, REV, 'advisor']])
+  expect(found.heights).toEqual([13])
   expect(found.roster === undefined || found.roster === '').toBe(true)
-  for (const slot of [M, RUN, RES, DEB, ARC, ENG, IMP, REV]) {
+  for (const slot of [M, RUN, RES, DEB, ARC, REV]) {
     expect(found.info[slot]!.task).toHaveLength(2)
     expect(found.info[slot]!.meter).toBeDefined()
   }
@@ -706,71 +740,48 @@ test('S10 C3 54 by 40 with nobody working: the advisor takes the idle guest seat
   expect(found.hasInfo(GST)).toBe(false)
 })
 
-test('S10 C3 54 by 41 keeps the same seats and lists the guest in the roster', async ($, on) => {
+test('S10 C3 130 by 15 keeps the same seats and lists the guest in the roster', async ($, on) => {
   world(on)
   seat(on)
 
-  const found = await laid($, 54, 41)
+  const found = await laid($, 130, 15)
 
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, 'advisor']])
+  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC, REV, 'advisor']])
   expect(found.roster).toBe('guest')
-  expect(found.total).toBe(41)
+  expect(found.total).toBe(15)
 })
 
-test('S10 C3 54 by 37 with seven crew desks working: all nine as before, the advisor in the guest seat, nothing active on a roster', async ($, on) => {
+test('S10 C3 130 by 13 with the five crew desks working: all seven in one line, the advisor in the guest seat, nothing active on a roster', async ($, on) => {
   world(on)
-  seat(on, { working: WORKING.seven })
+  seat(on, { working: WORKING.five })
 
-  const found = await laid($, 54, 37)
+  const found = await laid($, 130, 13)
 
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, 'advisor']])
+  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC, REV, 'advisor']])
   expect(found.roster === undefined || found.roster === '').toBe(true)
-  expect(found.info[IMP]!.task).toHaveLength(1)
+  expect(found.info[REV]!.task).toHaveLength(1)
 })
 
-test('S10 C3 112 by 65 is scale 2 with 3 desks a line and the advisor in the guest seat', async ($, on) => {
+test('S10 C3 130 by 13 with two desks working: the seven on one line with their info, the advisor in the idle guest seat and no row left for a roster', async ($, on) => {
   world(on)
-  seat(on)
+  seat(on, { working: [RUN, REV] })
 
-  const found = await laid($, 112, 65)
+  const found = await laid($, 130, 13)
 
-  expect(found.scale).toBe(2)
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, 'advisor']])
-  expect(found.heights).toEqual([21, 21, 21])
-  expect(found.roster).toBe('guest')
-})
-
-test('S10 C3 100 by 70 is scale 2 and the advisor takes the guest seat, 6 rows left being fewer than an own line needs', async ($, on) => {
-  world(on)
-  seat(on)
-
-  const found = await laid($, 100, 70)
-
-  expect(found.scale).toBe(2)
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, 'advisor']])
-  expect(found.roster).toBe('guest')
-})
-
-test('S10 C3 160 by 13 with two desks working: the nine on one line with their info, the advisor in the idle guest seat and no row left for a roster', async ($, on) => {
-  world(on)
-  seat(on, { working: [RUN, IMP] })
-
-  const found = await laid($, 160, 13)
-
-  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC, ENG, IMP, REV, 'advisor']])
-  for (const slot of [M, RUN, RES, DEB, ARC, ENG, IMP, REV]) expect(found.hasInfo(slot)).toBe(true)
+  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC, REV, 'advisor']])
+  for (const slot of [M, RUN, RES, DEB, ARC, REV]) expect(found.hasInfo(slot)).toBe(true)
   expect(found.hasInfo('advisor')).toBe(false)
   expect(found.roster === undefined || found.roster === '').toBe(true)
 })
 
-test('S10 C3 in a short pane the idle guest seat goes to the advisor and the guest is listed: 54 by 36 with the manager working', async ($, on) => {
+test('S10 C3 in a short pane the idle guest seat goes to the advisor and the guest is listed: 130 by 12 with the manager working', async ($, on) => {
   world(on)
   seat(on, { working: [M] })
 
-  const found = await laid($, 54, 36)
+  const found = await laid($, 130, 12)
 
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, 'advisor']])
-  expect(found.heights).toEqual([12, 10, 10])
+  expect(found.slots).toEqual([[M, RUN, RES, DEB, ARC, REV, 'advisor']])
+  expect(found.heights).toEqual([10])
   expect(found.roster).toBe('guest')
 })
 
@@ -779,25 +790,25 @@ for (const [name, options] of [
   ['done', { done: [GST] }],
   ['waiting', { waiting: [GST] }],
 ] as const) {
-  test(`S10 C4 a guest ${name} keeps its seat and the advisor is not drawn: 54 by 40 draws the nine, no roster`, async ($, on) => {
+  test(`S10 C4 a guest ${name} keeps its seat and the advisor is not drawn: 130 by 13 draws the seven, no roster`, async ($, on) => {
     world(on)
     seat(on, options)
 
-    const found = await laid($, 54, 40)
+    const found = await laid($, 130, 13)
 
-    expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, GST]])
+    expect(found.slots).toEqual([SEVEN])
     expect(found.slots.flat()).not.toContain('advisor')
     expect(found.roster === undefined || found.roster === '').toBe(true)
   })
 }
 
-test('S10 C4 with the guest working and a row left, the advisor shows in the roster with its count, 54 by 41', async ($, on) => {
+test('S10 C4 with the guest working and a row left, the advisor shows in the roster with its count, 130 by 15', async ($, on) => {
   world(on)
   seat(on, { working: [GST] })
 
-  const found = await laid($, 54, 41)
+  const found = await laid($, 130, 15)
 
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG], [IMP, REV, GST]])
+  expect(found.slots).toEqual([SEVEN])
   expect(found.roster).toBe('advisor 3')
 })
 
@@ -805,19 +816,19 @@ test('S10 C4 at count 0 the roster entry reads advisor', async ($, on) => {
   world(on)
   seat(on, { working: [GST], count: 0 })
 
-  const found = await laid($, 54, 41)
+  const found = await laid($, 130, 15)
 
   expect(found.roster).toBe('advisor')
 })
 
-test('S10 C4 a short pane with some of the nine folded lists the advisor in the roster: 54 by 24, nobody working', async ($, on) => {
+test('S10 C4 a short pane with some of the seven folded lists the advisor in the roster: 54 by 24, nobody working', async ($, on) => {
   world(on)
   seat(on)
 
   const found = await laid($, 54, 24)
 
-  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, ENG]])
-  expect(found.roster).toBe('advisor 3  implementer  reviewer  guest')
+  expect(found.slots).toEqual([[M, RUN, RES], [DEB, ARC, REV]])
+  expect(found.roster).toBe('advisor 3  guest')
   expect(found.hasInfo('advisor')).toBe(false)
 })
 
@@ -830,7 +841,7 @@ test('S10 E the advisor entry comes after the starred entries and before the idl
   const found = await laid($, 54, 16)
 
   expect(found.slots).toEqual([[RUN, RES, DEB]])
-  expect(found.roster).toBe('reviewer*  advisor 3  manager  architect  test-engine…')
+  expect(found.roster).toBe('reviewer*  advisor 3  manager  architect  guest')
 })
 
 test('S10 E a narrow pane cuts the idle names, never the advisor entry', async ($, on) => {
@@ -849,11 +860,11 @@ test('S10 F a tall pane shows the roster only when a row is left after everythin
   world(on)
   seat(on)
 
-  const none = await laid($, 54, 40)
-  const one = await laid($, 54, 41)
+  const none = await laid($, 130, 14)
+  const one = await laid($, 130, 15)
 
   expect(none.roster === undefined || none.roster === '').toBe(true)
-  expect(none.total).toBe(40)
+  expect(none.total).toBe(14)
   expect(one.roster).toBe('guest')
-  expect(one.total).toBe(41)
+  expect(one.total).toBe(15)
 })

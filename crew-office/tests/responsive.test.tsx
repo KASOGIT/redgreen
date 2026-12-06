@@ -4,12 +4,12 @@ import { DESKS, expectedCells, firstDifference, mountPane, spawn, world } from '
 
 const KEYS = DESKS.map(([slot]) => `desk-${slot}`)
 
-// `keys`: the desks drawn, in order, when it is not the first of the nine.
+// `keys`: the desks drawn, in order, when it is not the first of the seven.
 type Shape = { rows: number[]; scale: 1 | 2; keys?: string[] }
 
-// The nine desks with the idle advisor in the guest's seat, or all ten.
-const SEAT = [...KEYS.slice(0, 8), 'desk-advisor']
-const TEN = KEYS
+// The seven desks with the idle advisor in the guest's seat, or all eight.
+const SEAT = [...KEYS.slice(0, 6), 'desk-advisor']
+const ALL = KEYS
 
 // The pane as drawn: the desks of each row, read from the render tree, with
 // the gap of each row, the width of each desk box and its raster's size.
@@ -32,7 +32,7 @@ const drawn = async (ui: any) => {
   }))
 }
 
-// All nine desks are drawn in tall mode; a short pane (idle office) draws only
+// All seven desks are drawn in tall mode; a short pane (idle office) draws only
 // the first desks in slot order, as many as its rows hold.
 const expectDrawn = (lines: any[], { rows, scale, keys }: Shape) => {
   expect(lines.map(line => line.rasters.length)).toEqual(rows)
@@ -49,38 +49,40 @@ const expectDrawn = (lines: any[], { rows, scale, keys }: Shape) => {
   }
 }
 
-// Spec S3: tall mode (1 + ceil(9 / perRow) * 12 <= rows) draws the nine desks,
+// Spec S3: tall mode (1 + ceil(7 / perRow) * 12 <= rows) draws the seven desks,
 // short mode (12 rows or more) draws idle rows of 10 while they fit in rows - 2,
-// scale 2 needs 1 + ceil(9 / perRow2) * 20 <= rows. Changed from the S2 table:
-// the 20 row panes are short now (one row of desks), and scale 2 needs 61, 101,
-// 181 and 21 rows where it needed 54, 90, 162 and 18.
+// scale 2 needs 1 + ceil(7 / perRow2) * 20 <= rows. The advisor takes a free
+// cell, else its own line, else the idle guest's seat: seven desks fill their
+// last line only at one or seven a line.
 const TABLE: Array<[bodyColumns: number, bodyRows: number, Shape]> = [
   [18, 20, { scale: 1, rows: [1] }],
   [54, 20, { scale: 1, rows: [3] }],
   [70, 20, { scale: 1, rows: [4] }],
   [88, 20, { scale: 1, rows: [5] }],
-  [160, 12, { scale: 1, rows: [9], keys: SEAT }],
-  [178, 12, { scale: 1, rows: [10], keys: TEN }],
-  [100, 54, { scale: 1, rows: [5, 5], keys: TEN }],
-  [100, 53, { scale: 1, rows: [5, 5], keys: TEN }],
-  [100, 61, { scale: 2, rows: [3, 3, 3], keys: SEAT }],
-  [100, 60, { scale: 1, rows: [5, 5], keys: TEN }],
-  [66, 89, { scale: 1, rows: [3, 3, 3, 1], keys: TEN }],
-  [66, 90, { scale: 1, rows: [3, 3, 3, 1], keys: TEN }],
-  [66, 101, { scale: 2, rows: [2, 2, 2, 2, 2], keys: TEN }],
-  [66, 100, { scale: 1, rows: [3, 3, 3, 1], keys: TEN }],
-  [32, 162, { scale: 1, rows: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], keys: TEN }],
-  [32, 181, { scale: 2, rows: [1, 1, 1, 1, 1, 1, 1, 1, 1], keys: SEAT }],
-  [32, 180, { scale: 1, rows: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], keys: TEN }],
-  [304, 18, { scale: 1, rows: [10], keys: TEN }],
-  [304, 21, { scale: 2, rows: [9], keys: SEAT }],
-  [304, 20, { scale: 1, rows: [10], keys: TEN }],
-  [338, 21, { scale: 2, rows: [10], keys: TEN }],
-  [338, 20, { scale: 1, rows: [10], keys: TEN }],
+  [160, 12, { scale: 1, rows: [8], keys: ALL }],
+  [178, 12, { scale: 1, rows: [8], keys: ALL }],
+  [130, 12, { scale: 1, rows: [7], keys: SEAT }],
+  [130, 13, { scale: 1, rows: [7], keys: SEAT }],
+  [130, 24, { scale: 1, rows: [7, 1], keys: ALL }],
+  [100, 54, { scale: 1, rows: [5, 3], keys: ALL }],
+  [100, 53, { scale: 1, rows: [5, 3], keys: ALL }],
+  [100, 61, { scale: 2, rows: [3, 3, 2], keys: ALL }],
+  [100, 60, { scale: 1, rows: [5, 3], keys: ALL }],
+  [66, 80, { scale: 1, rows: [3, 3, 2], keys: ALL }],
+  [66, 81, { scale: 2, rows: [2, 2, 2, 2], keys: ALL }],
+  [32, 140, { scale: 1, rows: [1, 1, 1, 1, 1, 1, 1, 1], keys: ALL }],
+  [32, 141, { scale: 2, rows: [1, 1, 1, 1, 1, 1, 1], keys: SEAT }],
+  [32, 162, { scale: 2, rows: [1, 1, 1, 1, 1, 1, 1], keys: SEAT }],
+  [304, 18, { scale: 1, rows: [8], keys: ALL }],
+  [304, 21, { scale: 2, rows: [8], keys: ALL }],
+  [304, 20, { scale: 1, rows: [8], keys: ALL }],
+  [250, 21, { scale: 2, rows: [7], keys: SEAT }],
+  [338, 21, { scale: 2, rows: [8], keys: ALL }],
+  [338, 20, { scale: 1, rows: [8], keys: ALL }],
 ]
 
 for (const [bodyColumns, bodyRows, shape] of TABLE) {
-  test(`${bodyColumns} columns by ${bodyRows} rows draw the desks in rows of ${shape.rows.join(',')} at scale ${shape.scale}${shape.keys === SEAT ? ', the advisor in the idle guest seat' : shape.keys === TEN ? ', the advisor in the free cell or on its own line' : ''}`, async ($, on) => {
+  test(`${bodyColumns} columns by ${bodyRows} rows draw the desks in rows of ${shape.rows.join(',')} at scale ${shape.scale}${shape.keys === SEAT ? ', the advisor in the idle guest seat' : shape.keys === ALL ? ', the advisor in the free cell or on its own line' : ''}`, async ($, on) => {
     world(on)
 
     const ui = await mountPane($, 'terminal', bodyColumns, 'dock', bodyRows)
@@ -177,22 +179,22 @@ test('one mount follows the pane size: 54 by 20, then 100 by 61, then 54 by 20 a
   expectDrawn(await drawn(ui), { scale: 1, rows: [3] })
 
   await ui.redraw(props(100, 61))
-  expectDrawn(await drawn(ui), { scale: 2, rows: [3, 3, 3], keys: SEAT })
+  expectDrawn(await drawn(ui), { scale: 2, rows: [3, 3, 2], keys: ALL })
 
   await ui.redraw(props(54, 20))
   expectDrawn(await drawn(ui), { scale: 1, rows: [3] })
   await ui.unmount()
 })
 
-test('a redraw to a wider, shorter pane puts the nine desks in one row, the advisor in the idle guest seat', async ($, on) => {
+test('a redraw to a wider, shorter pane puts the seven desks in one row, the advisor in the idle guest seat', async ($, on) => {
   world(on)
 
   const ui = await mountPane($, 'terminal', 54, 'dock', 20)
-  await ui.redraw(props(160, 12))
+  await ui.redraw(props(130, 12))
   const lines = await drawn(ui)
   await ui.unmount()
 
-  expectDrawn(lines, { scale: 1, rows: [9], keys: SEAT })
+  expectDrawn(lines, { scale: 1, rows: [7], keys: SEAT })
 })
 
 test('the blit follows a resize on one mount', async ($, on) => {

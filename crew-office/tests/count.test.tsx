@@ -64,66 +64,66 @@ const pixelTexts = async ($: any) => {
 test('a successful run shows 1 · done, then 1 · idle after 5000 ms', async ($, on) => {
   const { clock } = world(on)
 
-  await run($, 'crew:implementer')
-  await expectRows($, { implementer: '1 · done' })
+  await run($, 'crew:debugger-analyst')
+  await expectRows($, { debugger: '1 · done' })
 
   await clock.advance(4999)
-  expect(await rowsOn($, 'terminal')).toContain('implementer: 1 · done')
+  expect(await rowsOn($, 'terminal')).toContain('debugger: 1 · done')
 
   await clock.advance(1)
-  await expectRows($, { implementer: '1 · idle' })
+  await expectRows($, { debugger: '1 · idle' })
 })
 
 test('three successful runs show 3 · done, then 3 · idle', async ($, on) => {
   const { clock } = world(on)
 
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer')
-  await expectRows($, { implementer: '3 · done' })
+  await run($, 'crew:debugger-analyst')
+  await run($, 'crew:debugger-analyst')
+  await run($, 'crew:debugger-analyst')
+  await expectRows($, { debugger: '3 · done' })
 
   await clock.advance(5000)
-  await expectRows($, { implementer: '3 · idle' })
+  await expectRows($, { debugger: '3 · idle' })
 })
 
 test('the count prefixes the text of a working desk, with its tool', async ($, on) => {
   world(on)
 
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
-  await expectRows($, { implementer: '2 · working' })
+  await run($, 'crew:debugger-analyst')
+  await run($, 'crew:debugger-analyst')
+  await spawn($, 'crew:debugger-analyst')
+  await expectRows($, { debugger: '2 · working' })
 
   await useTool($, 'Bash', 'a3')
-  await expectRows($, { implementer: '2 · working Bash' })
+  await expectRows($, { debugger: '2 · working Bash' })
 })
 
 test('the count prefixes the text of a crowded desk', async ($, on) => {
   world(on)
 
-  await run($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await run($, 'crew:debugger-analyst')
+  await spawn($, 'crew:debugger-analyst')
+  await spawn($, 'crew:debugger-analyst')
 
-  await expectRows($, { implementer: '1 · working x2' })
+  await expectRows($, { debugger: '1 · working x2' })
 })
 
 test('a run that fails after a success shows 1 · failed, then 1 · idle', async ($, on) => {
   const { clock } = world(on)
 
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer', 'error')
-  await expectRows($, { implementer: '1 · failed' })
+  await run($, 'crew:debugger-analyst')
+  await run($, 'crew:debugger-analyst', 'error')
+  await expectRows($, { debugger: '1 · failed' })
 
   await clock.advance(5000)
-  await expectRows($, { implementer: '1 · idle' })
+  await expectRows($, { debugger: '1 · idle' })
 })
 
 test('a desk that never succeeded keeps its text without a prefix', async ($, on) => {
   const { clock } = world(on)
 
-  await run($, 'crew:implementer', 'error')
-  await expectRows($, { implementer: 'failed' })
+  await run($, 'crew:debugger-analyst', 'error')
+  await expectRows($, { debugger: 'failed' })
 
   await clock.advance(5000)
   await expectRows($)
@@ -132,7 +132,7 @@ test('a desk that never succeeded keeps its text without a prefix', async ($, on
 test('each desk counts on its own', async ($, on) => {
   const { clock } = world(on)
 
-  await run($, 'crew:implementer')
+  await run($, 'crew:debugger-analyst')
   await run($, 'crew:test-runner')
   await run($, 'crew:test-runner')
   await run($, 'crew:test-runner')
@@ -140,7 +140,7 @@ test('each desk counts on its own', async ($, on) => {
   await clock.advance(5000)
 
   await expectRows($, {
-    implementer: '1 · idle',
+    debugger: '1 · idle',
     'test-runner': '3 · idle',
     guest: '1 · idle',
   })
@@ -148,14 +148,14 @@ test('each desk counts on its own', async ($, on) => {
 
 test('a run the agent list reports completed counts once', async ($, on) => {
   const { clock } = world(on, {
-    agents: [agent('a1', 'crew:implementer', 'completed')],
+    agents: [agent('a1', 'crew:debugger-analyst', 'completed')],
   })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:debugger-analyst')
 
   await clock.advance(2000)
   await clock.settle()
 
-  await expectRows($, { implementer: '1 · done' })
+  await expectRows($, { debugger: '1 · done' })
 })
 
 // Failures and aborts do not count.
@@ -226,71 +226,71 @@ test('the manager desk never counts: it stays done, then idle', async ($, on) =>
 test('a desk counts a run at once while another agent of it still works', async ($, on) => {
   world(on)
 
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:debugger-analyst')
+  await spawn($, 'crew:debugger-analyst')
   await finishTurn($, 'answer', 'a1')
 
-  await expectRows($, { implementer: '1 · working' })
+  await expectRows($, { debugger: '1 · working' })
 
   await finishTurn($, 'answer', 'a2')
-  await expectRows($, { implementer: '2 · done' })
+  await expectRows($, { debugger: '2 · done' })
 })
 
 test('a completion reported by the turn and then seen by the poll counts once', async ($, on) => {
   const { clock } = world(on, {
     agents: [
-      agent('a1', 'crew:implementer', 'completed'),
-      agent('a2', 'crew:implementer', 'running'),
+      agent('a1', 'crew:debugger-analyst', 'completed'),
+      agent('a2', 'crew:debugger-analyst', 'running'),
     ],
   })
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:debugger-analyst')
+  await spawn($, 'crew:debugger-analyst')
   await finishTurn($, 'answer', 'a1')
 
   await clock.advance(2000)
   await clock.settle()
-  await expectRows($, { implementer: '1 · working' })
+  await expectRows($, { debugger: '1 · working' })
 
   await finishTurn($, 'answer', 'a2')
-  await expectRows($, { implementer: '2 · done' })
+  await expectRows($, { debugger: '2 · done' })
 })
 
 test('a completion seen by the poll and then reported by the turn counts once', async ($, on) => {
   const { clock } = world(on, {
     agents: [
-      agent('a1', 'crew:implementer', 'completed'),
-      agent('a2', 'crew:implementer', 'running'),
+      agent('a1', 'crew:debugger-analyst', 'completed'),
+      agent('a2', 'crew:debugger-analyst', 'running'),
     ],
   })
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:debugger-analyst')
+  await spawn($, 'crew:debugger-analyst')
 
   await clock.advance(2000)
   await clock.settle()
-  await expectRows($, { implementer: '1 · working' })
+  await expectRows($, { debugger: '1 · working' })
 
   await finishTurn($, 'answer', 'a1')
-  await expectRows($, { implementer: '1 · working' })
+  await expectRows($, { debugger: '1 · working' })
 
   await finishTurn($, 'answer', 'a2')
-  await expectRows($, { implementer: '2 · done' })
+  await expectRows($, { debugger: '2 · done' })
 })
 
 test('a resumed agent that ends done counts again', async ($, on) => {
   const { clock } = world(on)
 
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:debugger-analyst')
   await finishTurn($, 'answer', 'a1')
-  await expectRows($, { implementer: '1 · done' })
+  await expectRows($, { debugger: '1 · done' })
 
   await startTurn($, 'a1')
-  await expectRows($, { implementer: '1 · working' })
+  await expectRows($, { debugger: '1 · working' })
 
   await finishTurn($, 'answer', 'a1')
-  await expectRows($, { implementer: '2 · done' })
+  await expectRows($, { debugger: '2 · done' })
 
   await clock.advance(5000)
-  await expectRows($, { implementer: '2 · idle' })
+  await expectRows($, { debugger: '2 · idle' })
 })
 
 // The pixel layout.
@@ -298,24 +298,24 @@ test('a resumed agent that ends done counts again', async ($, on) => {
 test('the short status carries the count in every state', async ($, on) => {
   const { clock } = world(on)
 
-  await run($, 'crew:implementer')
-  expect(await pixelStatus($, 'implementer')).toBe('1 · done 0s')
+  await run($, 'crew:debugger-analyst')
+  expect(await pixelStatus($, 'debugger')).toBe('1 · done 0s')
 
   await clock.advance(5000)
-  expect(await pixelStatus($, 'implementer')).toBe('1 · idle')
+  expect(await pixelStatus($, 'debugger')).toBe('1 · idle')
 
-  await spawn($, 'crew:implementer')
-  expect(await pixelStatus($, 'implementer')).toBe('1 · working')
+  await spawn($, 'crew:debugger-analyst')
+  expect(await pixelStatus($, 'debugger')).toBe('1 · working')
 
   await useToolWith($, 'Bash', {}, 'a2')
-  expect(await pixelStatus($, 'implementer')).toBe('1 · Bash')
+  expect(await pixelStatus($, 'debugger')).toBe('1 · Bash')
 
-  await spawn($, 'crew:implementer')
-  expect(await pixelStatus($, 'implementer')).toBe('1 · x2 Bash')
+  await spawn($, 'crew:debugger-analyst')
+  expect(await pixelStatus($, 'debugger')).toBe('1 · x2 Bash')
 
   await finishTurn($, 'answer', 'a2')
   await finishTurn($, 'error', 'a3')
-  expect(await pixelStatus($, 'implementer')).toBe('2 · error')
+  expect(await pixelStatus($, 'debugger')).toBe('2 · error')
 })
 
 test('a count of 2 shows 2 · Bash while the desk works with Bash', async ($, on) => {
@@ -332,20 +332,20 @@ test('a count of 2 shows 2 · Bash while the desk works with Bash', async ($, on
 test('a desk with no success keeps the short status it had', async ($, on) => {
   world(on)
 
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:debugger-analyst')
   await useTool($, 'Bash', 'a1')
 
-  expect(await pixelStatus($, 'implementer')).toBe('Bash ls')
+  expect(await pixelStatus($, 'debugger')).toBe('Bash ls')
 })
 
 test('the short status is cut to 16 characters with an ellipsis, with a count of 12 and a long tool', async ($, on) => {
   world(on, { ids: MANY })
 
-  for (let i = 0; i < 12; i += 1) await run($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  for (let i = 0; i < 12; i += 1) await run($, 'crew:debugger-analyst')
+  await spawn($, 'crew:debugger-analyst')
   await useTool($, 'abcdefghijklmnopqrstuvwxyz', 'a13')
 
-  const status = await pixelStatus($, 'implementer')
+  const status = await pixelStatus($, 'debugger')
   expect(status).toBe('12 · abcdefghij…')
 })
 
@@ -354,12 +354,12 @@ test('the short status is cut to 16 characters with an ellipsis, with a count of
 test('the text rows read <label>: <count> · <status> on every surface', async ($, on) => {
   const { clock } = world(on)
 
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer')
+  await run($, 'crew:debugger-analyst')
+  await run($, 'crew:debugger-analyst')
+  await run($, 'crew:debugger-analyst')
   await clock.advance(5000)
 
-  await expectRows($, { implementer: '3 · idle' })
+  await expectRows($, { debugger: '3 · idle' })
 })
 
 // The count is persisted.
@@ -368,48 +368,48 @@ test('the count is written to the stored office and survives the mark expiry', a
   const { clock } = world(on)
   const { stored } = seedOffice(on, { desks: {}, deskOf: {} })
 
-  await run($, 'crew:implementer')
-  await run($, 'crew:implementer')
-  expect(stored().desks.implementer.count).toBe(2)
+  await run($, 'crew:debugger-analyst')
+  await run($, 'crew:debugger-analyst')
+  expect(stored().desks['debugger-analyst'].count).toBe(2)
 
   await clock.advance(5000)
   await clock.settle()
 
-  expect(stored().desks.implementer.count).toBe(2)
-  await expectRows($, { implementer: '2 · idle' })
+  expect(stored().desks['debugger-analyst'].count).toBe(2)
+  await expectRows($, { debugger: '2 · idle' })
 })
 
 test('a stored count shows after a reload, with its mark and its expiry', async ($, on) => {
   const { clock } = world(on)
   seedOffice(on, {
     desks: {
-      implementer: { agentIds: [], count: 3 },
+      'debugger-analyst': { agentIds: [], count: 3 },
       'test-runner': { agentIds: [], count: 2, mark: 'done', until: 4000 },
     },
     deskOf: {},
   })
 
   await $.session.start(SESSION)
-  await expectRows($, { implementer: '3 · idle', 'test-runner': '2 · done' })
+  await expectRows($, { debugger: '3 · idle', 'test-runner': '2 · done' })
 
   await clock.advance(3000)
   await clock.settle()
 
-  await expectRows($, { implementer: '3 · idle', 'test-runner': '2 · idle' })
+  await expectRows($, { debugger: '3 · idle', 'test-runner': '2 · idle' })
 })
 
 test('a stored count keeps counting after a reload', async ($, on) => {
   world(on)
   const { stored } = seedOffice(on, {
-    desks: { implementer: { agentIds: [], count: 3 } },
+    desks: { 'debugger-analyst': { agentIds: [], count: 3 } },
     deskOf: {},
   })
 
   await $.session.start(SESSION)
-  await run($, 'crew:implementer')
+  await run($, 'crew:debugger-analyst')
 
-  await expectRows($, { implementer: '4 · done' })
-  expect(stored().desks.implementer.count).toBe(4)
+  await expectRows($, { debugger: '4 · done' })
+  expect(stored().desks['debugger-analyst'].count).toBe(4)
 })
 
 // State written before the count existed.
@@ -419,7 +419,7 @@ test('a stored desk with no count shows its status with no prefix and no undefin
   seedOffice(on, {
     desks: {
       manager: { agentIds: [], mark: 'done', until: 99999 },
-      implementer: { agentIds: [] },
+      'debugger-analyst': { agentIds: [] },
       'test-runner': { agentIds: ['a1'], tool: 'Bash' },
       'code-reviewer': { agentIds: [], mark: 'done', until: 1 },
     },
@@ -437,9 +437,8 @@ test('a stored desk with no count shows its status with no prefix and no undefin
     'researcher', 'idle',
     'debugger', 'idle',
     'architect', 'idle',
-    'test-engineer', 'idle',
-    'implementer', 'idle',
     'reviewer', 'idle',
+    'guest', 'idle',
     'advisor', 'idle',
   ])
 })
@@ -447,13 +446,13 @@ test('a stored desk with no count shows its status with no prefix and no undefin
 test('a run that ends on a desk stored with no count counts from zero', async ($, on) => {
   world(on)
   seedOffice(on, {
-    desks: { implementer: { agentIds: ['a1'] } },
-    deskOf: { a1: 'implementer' },
+    desks: { 'debugger-analyst': { agentIds: ['a1'] } },
+    deskOf: { a1: 'debugger-analyst' },
   })
 
   await finishTurn($, 'answer', 'a1')
 
-  await expectRows($, { implementer: '1 · done' })
+  await expectRows($, { debugger: '1 · done' })
 })
 
 // A new or cleared session starts the counts over. The source rides the
@@ -468,7 +467,7 @@ const sessionStart = async ($: any, source: string) => {
 
 const idleAtThree = (on: any) =>
   seedOffice(on, {
-    desks: { implementer: { agentIds: [], count: 3 } },
+    desks: { 'debugger-analyst': { agentIds: [], count: 3 } },
     deskOf: {},
   })
 
@@ -477,7 +476,7 @@ for (const source of ['startup', 'clear'] as const) {
     world(on)
     classicBottom(on)
     const { stored } = idleAtThree(on)
-    await expectRows($, { implementer: '3 · idle' })
+    await expectRows($, { debugger: '3 · idle' })
 
     await sessionStart($, source)
 
@@ -498,7 +497,7 @@ for (const source of ['resume', 'compact', 'fork'] as const) {
 
     await sessionStart($, source)
 
-    await expectRows($, { implementer: '3 · idle' })
+    await expectRows($, { debugger: '3 · idle' })
   })
 }
 
@@ -509,7 +508,7 @@ test('the native session.start event, with no source, keeps the counts', async (
 
   await $.session.start(SESSION)
 
-  await expectRows($, { implementer: '3 · idle' })
+  await expectRows($, { debugger: '3 · idle' })
 })
 
 test('a reset touches only the counts', async ($, on) => {
@@ -517,30 +516,30 @@ test('a reset touches only the counts', async ($, on) => {
   classicBottom(on)
   const { stored } = seedOffice(on, {
     desks: {
-      implementer: { agentIds: ['a1'], tool: 'Bash', count: 2 },
+      'debugger-analyst': { agentIds: ['a1'], tool: 'Bash', count: 2 },
       'test-runner': { agentIds: [], count: 4, mark: 'done', until: 6000 },
     },
-    deskOf: { a1: 'implementer' },
+    deskOf: { a1: 'debugger-analyst' },
   })
   await expectRows($, {
-    implementer: '2 · working Bash',
+    debugger: '2 · working Bash',
     'test-runner': '4 · done',
   })
 
   await sessionStart($, 'clear')
 
-  await expectRows($, { implementer: 'working Bash', 'test-runner': 'done' })
+  await expectRows($, { debugger: 'working Bash', 'test-runner': 'done' })
   expect(stored()).toEqual({
     desks: {
-      implementer: { agentIds: ['a1'], tool: 'Bash' },
+      'debugger-analyst': { agentIds: ['a1'], tool: 'Bash' },
       'test-runner': { agentIds: [], mark: 'done', until: 6000 },
     },
-    deskOf: { a1: 'implementer' },
+    deskOf: { a1: 'debugger-analyst' },
   })
 
   await clock.advance(5000)
   await clock.settle()
-  await expectRows($, { implementer: 'working Bash' })
+  await expectRows($, { debugger: 'working Bash' })
 })
 
 test('after a reset, counting starts again from zero', async ($, on) => {
@@ -549,7 +548,7 @@ test('after a reset, counting starts again from zero', async ($, on) => {
   idleAtThree(on)
 
   await sessionStart($, 'startup')
-  await run($, 'crew:implementer')
+  await run($, 'crew:debugger-analyst')
 
-  await expectRows($, { implementer: '1 · done' })
+  await expectRows($, { debugger: '1 · done' })
 })

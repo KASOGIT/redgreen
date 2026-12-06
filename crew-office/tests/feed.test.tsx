@@ -19,7 +19,7 @@ test('with agents started, tools used and turns finished, the tall pane draws no
   await clock.advance(4000)
   await useToolWith($, 'Edit', { file_path: '/a/b/model.ts' }, 'a1')
   await finishTurn($, 'answer', 'a1', 134000)
-  await spawn($, 'crew:implementer', 'write docs')
+  await spawn($, 'crew:architecture-planner', 'write docs')
   await finishTurn($, 'error', 'a2')
 
   const ui = await mountPane($, 'terminal', 54, 'dock', 60)
@@ -44,7 +44,7 @@ test('a feed stored by an older version is ignored: it is not drawn', async ($, 
   seedOffice(on, {
     desks: {},
     deskOf: {},
-    feed: [{ at: 500, label: 'implementer', text: 'done 5s' }],
+    feed: [{ at: 500, label: 'architect', text: 'done 5s' }],
   })
 
   const ui = await mountPane($, 'terminal', 54, 'dock', 60)

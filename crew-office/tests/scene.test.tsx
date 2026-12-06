@@ -9,8 +9,8 @@ const DEFAULT = 0x01000000
 
 test('layout gives the scale and the desks per row from the pane width and rows', () => {
   // [bodyColumns, bodyRows, scale, columns], from the spec table. Scale 2 needs
-  // 1 + ceil(9 / perRow2) * 20 rows (S3), the per-row cap being ten: rows changed from S2 are [100, 54],
-  // [66, 90], [32, 162] and [304, 18], now scale 1.
+  // 1 + ceil(7 / perRow2) * 20 rows (S3), the per-row cap being ten: with seven
+  // desks 66 columns reach scale 2 at 81 rows and 32 columns at 141.
   const table: Array<[number, number, number, number]> = [
     [18, 20, 1, 1],
     [34, 20, 1, 2],
@@ -26,18 +26,18 @@ test('layout gives the scale and the desks per row from the pane width and rows'
     [100, 53, 1, 5],
     [99, 54, 1, 5],
     [54, 60, 1, 3],
-    [66, 90, 1, 3],
-    [66, 101, 2, 2],
-    [66, 100, 1, 3],
-    [32, 162, 1, 1],
-    [32, 181, 2, 1],
-    [32, 180, 1, 1],
+    [66, 80, 1, 3],
+    [66, 81, 2, 2],
+    [66, 100, 2, 2],
+    [32, 140, 1, 1],
+    [32, 141, 2, 1],
+    [32, 180, 2, 1],
     [304, 18, 1, 10],
     [304, 21, 2, 9],
     [304, 20, 1, 10],
     [338, 21, 2, 10],
     [338, 20, 1, 10],
-    [66, 89, 1, 3],
+    [66, 89, 2, 2],
     [66, 72, 1, 3],
     [33, 20, 1, 1],
     [51, 20, 1, 2],

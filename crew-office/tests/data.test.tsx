@@ -45,7 +45,7 @@ const started = async (on: any, options: Feed = {}) => {
 test('a spawn notes its description, the model that answered and the time it started', async ($, on) => {
   const { stored } = await started(on, { model: 'claude-sonnet-5-5' })
 
-  await spawn($, 'crew:implementer', 'fix flaky test')
+  await spawn($, 'crew:architecture-planner', 'fix flaky test')
 
   expect(stored().agents).toEqual({
     a1: { desc: 'fix flaky test', model: 'claude-sonnet-5-5', started: 1000 },
@@ -55,11 +55,11 @@ test('a spawn notes its description, the model that answered and the time it sta
 test('a spawn makes its agent the last one of its desk', async ($, on) => {
   const { stored } = await started(on)
 
-  await spawn($, 'crew:implementer')
-  expect(stored().desks.implementer.last).toBe('a1')
+  await spawn($, 'crew:architecture-planner')
+  expect(stored().desks['architecture-planner'].last).toBe('a1')
 
-  await spawn($, 'crew:implementer')
-  expect(stored().desks.implementer.last).toBe('a2')
+  await spawn($, 'crew:architecture-planner')
+  expect(stored().desks['architecture-planner'].last).toBe('a2')
 })
 
 // Tool calls
@@ -78,46 +78,46 @@ const TARGETS: Array<[tool: string, input: Record<string, unknown>, target: stri
 for (const [tool, input, target] of TARGETS) {
   test(`a ${tool} call sets the desk target to ${target}`, async ($, on) => {
     const { stored } = await started(on)
-    await spawn($, 'crew:implementer')
+    await spawn($, 'crew:architecture-planner')
 
     await useToolWith($, tool, input, 'a1')
 
-    expect(stored().desks.implementer.target).toBe(target)
+    expect(stored().desks['architecture-planner'].target).toBe(target)
   })
 }
 
 test('a tool call makes its agent the last one of its desk', async ($, on) => {
   const { stored } = await started(on)
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
+  await spawn($, 'crew:architecture-planner')
 
   await useToolWith($, 'Read', { file_path: '/a/b/x.ts' }, 'a1')
 
-  expect(stored().desks.implementer.last).toBe('a1')
+  expect(stored().desks['architecture-planner'].last).toBe('a1')
 })
 
 test('a tool the mod does not read a target from leaves the target unset', async ($, on) => {
   const { stored } = await started(on)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
 
   await useToolWith($, 'TodoWrite', { todos: [] }, 'a1')
-  expect(stored().desks.implementer.tool).toBe('TodoWrite')
-  expect(stored().desks.implementer.target).toBeUndefined()
+  expect(stored().desks['architecture-planner'].tool).toBe('TodoWrite')
+  expect(stored().desks['architecture-planner'].target).toBeUndefined()
 
   await useToolWith($, 'Edit', { file_path: '/a/b/model.ts' }, 'a1')
-  expect(stored().desks.implementer.target).toBe('model.ts')
+  expect(stored().desks['architecture-planner'].target).toBe('model.ts')
 
   await useToolWith($, 'TodoWrite', { todos: [] }, 'a1')
-  expect(stored().desks.implementer.target).toBeUndefined()
+  expect(stored().desks['architecture-planner'].target).toBeUndefined()
 })
 
 test('a target is cut to 24 characters', async ($, on) => {
   const { stored } = await started(on)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
 
   await useToolWith($, 'Grep', { pattern: 'abcdefghijklmnopqrstuvwxyz0123456789' }, 'a1')
 
-  const { target } = stored().desks.implementer
+  const { target } = stored().desks['architecture-planner']
   expect(target.length).toBeLessThanOrEqual(24)
   expect(target.startsWith('abcdefghijklmnopqrstuv')).toBe(true)
 })
@@ -137,26 +137,26 @@ const OUTCOMES: Array<
 for (const [reason, durationMs, mark, outcome] of OUTCOMES) {
   test(`reason ${reason} after ${durationMs} ms marks the desk ${mark} with outcome ${outcome}`, async ($, on) => {
     const { stored } = await started(on)
-    await spawn($, 'crew:implementer')
+    await spawn($, 'crew:architecture-planner')
 
     await finishTurn($, reason, 'a1', durationMs)
 
-    expect(stored().desks.implementer.mark).toBe(mark)
-    expect(stored().desks.implementer.outcome).toBe(outcome)
+    expect(stored().desks['architecture-planner'].mark).toBe(mark)
+    expect(stored().desks['architecture-planner'].outcome).toBe(outcome)
   })
 }
 
 test('the mark expiry clears the outcome and keeps the target and the last agent', async ($, on) => {
   const { clock, stored } = await started(on)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await useToolWith($, 'Edit', { file_path: '/a/b/model.ts' }, 'a1')
   await finishTurn($, 'answer', 'a1', 134000)
-  expect(stored().desks.implementer.outcome).toBe('2m14s')
+  expect(stored().desks['architecture-planner'].outcome).toBe('2m14s')
 
   await clock.advance(5000)
   await clock.settle()
 
-  const desk = stored().desks.implementer
+  const desk = stored().desks['architecture-planner']
   expect(desk.mark).toBeUndefined()
   expect(desk.outcome).toBeUndefined()
   expect(desk.target).toBe('model.ts')
@@ -165,38 +165,38 @@ test('the mark expiry clears the outcome and keeps the target and the last agent
 
 test('a desk keeps its target and last agent while another agent starts and one ends', async ($, on) => {
   const { stored } = await started(on)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await useToolWith($, 'Edit', { file_path: '/a/b/model.ts' }, 'a1')
 
-  await spawn($, 'crew:implementer')
-  expect(stored().desks.implementer.target).toBe('model.ts')
-  expect(stored().desks.implementer.last).toBe('a2')
+  await spawn($, 'crew:architecture-planner')
+  expect(stored().desks['architecture-planner'].target).toBe('model.ts')
+  expect(stored().desks['architecture-planner'].last).toBe('a2')
 
   await finishTurn($, 'answer', 'a1')
-  expect(stored().desks.implementer.agentIds).toEqual(['a2'])
-  expect(stored().desks.implementer.target).toBe('model.ts')
-  expect(stored().desks.implementer.last).toBe('a2')
-  expect(stored().desks.implementer.outcome).toBeUndefined()
+  expect(stored().desks['architecture-planner'].agentIds).toEqual(['a2'])
+  expect(stored().desks['architecture-planner'].target).toBe('model.ts')
+  expect(stored().desks['architecture-planner'].last).toBe('a2')
+  expect(stored().desks['architecture-planner'].outcome).toBeUndefined()
 })
 
 test('a poll that sees the agent completed marks the desk with the time since its start', async ($, on) => {
   const { clock, stored } = await started(on, {
-    agents: [agentInfo('a1', 'crew:implementer', 'completed', { startTime: 1000 })],
+    agents: [agentInfo('a1', 'crew:architecture-planner', 'completed', { startTime: 1000 })],
   })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
 
   await clock.advance(2000)
   await clock.settle()
 
-  expect(stored().desks.implementer.mark).toBe('done')
-  expect(stored().desks.implementer.outcome).toBe('2s')
+  expect(stored().desks['architecture-planner'].mark).toBe('done')
+  expect(stored().desks['architecture-planner'].outcome).toBe('2s')
 })
 
 // Notes of agents that left every desk
 
 test('the mark expiry drops the notes of agents on no desk and keeps the others', async ($, on) => {
   const { clock, stored } = await started(on)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await spawn($, 'crew:test-runner')
   await finishTurn($, 'answer', 'a1')
 
@@ -210,7 +210,7 @@ test('the mark expiry drops the notes of agents on no desk and keeps the others'
 
 // The poll
 
-const FULL = agentInfo('a1', 'crew:implementer', 'running', {
+const FULL = agentInfo('a1', 'crew:architecture-planner', 'running', {
   label: 'Fix the flaky test',
   model: 'claude-sonnet-5-5',
   startTime: 500,
@@ -221,7 +221,7 @@ const FULL = agentInfo('a1', 'crew:implementer', 'running', {
 
 test('a poll merges label, model, start time, tokens, window, samples and status into the note', async ($, on) => {
   const { clock, stored } = await started(on, { agents: [FULL] })
-  await spawn($, 'crew:implementer', 'fix flaky test')
+  await spawn($, 'crew:architecture-planner', 'fix flaky test')
 
   await clock.advance(2000)
   await clock.settle()
@@ -243,7 +243,7 @@ test('a poll writes the context percent and the cost of the session', async ($, 
     agents: [FULL],
     usage: sessionUsage(41, 0.4),
   })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
 
   await clock.advance(2000)
   await clock.settle()
@@ -256,7 +256,7 @@ test('a poll asks for one agent list and one session usage', async ($, on) => {
     agents: [FULL],
     usage: sessionUsage(41, 0.4),
   })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   const before = listCalls()
 
   await clock.advance(2000)
@@ -271,7 +271,7 @@ test('a poll that finds nothing new makes no state write', async ($, on) => {
     agents: [FULL],
     usage: sessionUsage(41, 0.4),
   })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
 
   await clock.advance(2000)
   await clock.settle()
@@ -289,7 +289,7 @@ test('a poll that finds nothing new makes no state write', async ($, on) => {
 test('a failing session usage leaves the usage as it was and does not stop the poll', async ($, on) => {
   const feed: Feed = { agents: [FULL], usage: sessionUsage(41, 0.4) }
   const { clock, stored, usageCalls } = await started(on, feed)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await clock.advance(2000)
   await clock.settle()
   expect(stored().usage).toEqual({ percent: 41, usd: 0.4 })
@@ -307,7 +307,7 @@ test('a failing session usage leaves the usage as it was and does not stop the p
 test('the poll goes on while the agent waits, and sees it run again', async ($, on) => {
   const feed: Feed = { agents: [{ ...FULL, status: 'waiting' }] }
   const { clock, listCalls, stored } = await started(on, feed)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   const before = listCalls()
 
   await clock.advance(2000)
@@ -328,7 +328,7 @@ test('control characters and ESC in a label, a description and a target become s
   const { clock, stored } = await started(on, {
     agents: [{ ...FULL, label: 'a\u001b[31mb\nc' }],
   })
-  await spawn($, 'crew:implementer', 'fix\u001b[31m\ttest')
+  await spawn($, 'crew:architecture-planner', 'fix\u001b[31m\ttest')
   await useToolWith($, 'Edit', { file_path: '/a/b\u001b[31mc.ts' }, 'a1')
 
   await clock.advance(2000)
@@ -337,10 +337,10 @@ test('control characters and ESC in a label, a description and a target become s
   // R9 (after S1): a label draws as its first line, so the newline no longer
   // flattens into the text: "a\u001b[31mb\nc" draws "a [31mb".
   const ui = await mountPane($, 'terminal', 54, 'dock', 40)
-  expect((await taskOf(ui, 'implementer'))?.[0]).toBe('a [31mb')
+  expect((await taskOf(ui, 'architecture-planner'))?.[0]).toBe('a [31mb')
   await ui.unmount()
   expect(stored().agents.a1.desc).toBe('fix [31m test')
-  expect(stored().desks.implementer.target).toBe('b [31mc.ts')
+  expect(stored().desks['architecture-planner'].target).toBe('b [31mc.ts')
 })
 
 // An office stored before the new fields

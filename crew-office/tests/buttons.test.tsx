@@ -15,7 +15,7 @@ import {
 } from './kit'
 
 // Spec, S5 buttons: each drawn desk's label is a Button keyed "view-<slot>",
-// hotkey "0" for the manager and "1" to "9" for the other desks in slot order,
+// hotkey "0" for the manager and "1" to "7" for the other desks in slot order,
 // children the label alone (R1: the plain Button draws "<hotkey>: <label>"). A press shows the desk's last agent in the main
 // view, the main conversation for the manager or a desk with no last agent; a
 // refusal or a throw is one toast and never a thrown hook.
@@ -31,13 +31,11 @@ const TYPES = [
   'crew:domain-researcher',
   'crew:debugger-analyst',
   'crew:architecture-planner',
-  'crew:test-engineer',
-  'crew:implementer',
   'crew:code-reviewer',
   'Explore',
 ]
 
-// 54 by 53 draws all ten desks: the advisor on its own line, the guest in its seat.
+// 54 by 53 draws all eight desks: the advisor beside the guest.
 const press = async ($: any, key: string, bodyColumns = 54, bodyRows = 53) => {
   const ui = await mountPane($, 'terminal', bodyColumns, 'dock', bodyRows)
   expect(await ui.find({ type: 'Button', key })).toBeDefined()
@@ -47,39 +45,37 @@ const press = async ($: any, key: string, bodyColumns = 54, bodyRows = 53) => {
   return result
 }
 
-test('a 54 by 40 pane draws a Button for the manager to the reviewer and the advisor in the idle guest seat: key view-<slot>, hotkeys 0 to 7 then 9, text the label alone', async ($, on) => {
+test('a 130 by 13 pane draws a Button for the manager to the reviewer and the advisor in the idle guest seat: key view-<slot>, hotkeys 0 to 5 then 7, text the label alone', async ($, on) => {
   world(on)
 
-  const ui = await mountPane($, 'terminal', 54)
+  const ui = await mountPane($, 'terminal', 130, 'dock', 13)
   const found = await buttonsOf(ui)
   await ui.unmount()
 
-  expect(found.map(buttonKey)).toEqual([...SLOTS.slice(0, 8), 'advisor'].map(slot => `view-${slot}`))
-  expect(found.map((one: any) => one.props.hotkey)).toEqual([...HOTKEYS.slice(0, 8), '9'])
+  expect(found.map(buttonKey)).toEqual([...SLOTS.slice(0, 6), 'advisor'].map(slot => `view-${slot}`))
+  expect(found.map((one: any) => one.props.hotkey)).toEqual([...HOTKEYS.slice(0, 6), '7'])
   expect(found.map(buttonText)).toEqual([
     'manager',
     'test-runner',
     'researcher',
     'debugger',
     'architect',
-    'test-engineer',
-    'implementer',
     'reviewer',
     'advisor',
   ])
 })
 
-test('a 54 by 53 pane draws one Button per desk: key view-<slot>, hotkey 0 to 9 in slot order, text the label alone', async ($, on) => {
+test('a 54 by 40 pane draws one Button per desk: key view-<slot>, hotkey 0 to 7 in slot order, text the label alone', async ($, on) => {
   world(on)
 
-  const ui = await mountPane($, 'terminal', 54, 'dock', 53)
+  const ui = await mountPane($, 'terminal', 54, 'dock', 40)
   const found = await buttonsOf(ui)
   await ui.unmount()
 
   expect(found.map(buttonKey)).toEqual(SLOTS.map(slot => `view-${slot}`))
   expect(found.map((one: any) => one.props.hotkey)).toEqual(HOTKEYS)
   expect(found.map(buttonText)).toEqual(SLOTS.map(buttonLabel))
-  expect(found.map(buttonText).slice(8)).toEqual(['guest', 'advisor'])
+  expect(found.map(buttonText).slice(6)).toEqual(['guest', 'advisor'])
 })
 
 test('the label is no longer a plain Text of the desk', async ($, on) => {
@@ -97,9 +93,9 @@ test('a desk keeps its hotkey when the short mode draws the active desks first',
   seedOffice(on, {
     desks: {
       'test-runner': { agentIds: ['a1'], last: 'a1' },
-      implementer: { agentIds: ['a2'], last: 'a2' },
+      'code-reviewer': { agentIds: ['a2'], last: 'a2' },
     },
-    deskOf: { a1: 'test-runner', a2: 'implementer' },
+    deskOf: { a1: 'test-runner', a2: 'code-reviewer' },
   })
 
   // 54 by 24: two active desks first, then the idle ones in slot order, six
@@ -110,16 +106,16 @@ test('a desk keeps its hotkey when the short mode draws the active desks first',
 
   expect(found.map(buttonKey)).toEqual([
     'view-test-runner',
-    'view-implementer',
+    'view-code-reviewer',
     'view-manager',
     'view-domain-researcher',
     'view-debugger-analyst',
     'view-architecture-planner',
   ])
-  expect(found.map((one: any) => one.props.hotkey)).toEqual(['1', '6', '0', '2', '3', '4'])
+  expect(found.map((one: any) => one.props.hotkey)).toEqual(['1', '5', '0', '2', '3', '4'])
   expect(found.map(buttonText)).toEqual([
     'test-runner',
-    'implementer',
+    'reviewer',
     'manager',
     'researcher',
     'debugger',
@@ -143,11 +139,11 @@ for (const [at, slot] of SLOTS.entries()) {
 
 test('the desk shows the agent most recently active on it, not the first or the latest spawned', async ($, on) => {
   const { views } = world(on)
-  await spawn($, 'crew:implementer') // a1
-  await spawn($, 'crew:implementer') // a2
+  await spawn($, 'crew:code-reviewer') // a1
+  await spawn($, 'crew:code-reviewer') // a2
   await useToolWith($, 'Edit', { file_path: '/a/b.ts' }, 'a1')
 
-  await press($, 'view-implementer')
+  await press($, 'view-code-reviewer')
 
   expect(views).toEqual([{ agentId: 'a1' }])
 })
@@ -195,11 +191,11 @@ test('the manager goes back to the main conversation, whatever its desk holds', 
 
 test('a refused view is one toast, and the press does not throw', async ($, on) => {
   const { views, toasts } = world(on, { viewDeny: 'the agent is gone' })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:code-reviewer')
 
-  const result = await press($, 'view-implementer')
+  const result = await press($, 'view-code-reviewer')
 
-  expect(result).toEqual({ element: 'view-implementer' })
+  expect(result).toEqual({ element: 'view-code-reviewer' })
   expect(views).toEqual([{ agentId: 'a1' }])
   expect(toasts).toHaveLength(1)
   expect(typeof toasts[0].text).toBe('string')
@@ -216,11 +212,11 @@ test('a refused return to the main conversation is one toast too', async ($, on)
 
 test('a view that throws is one toast, and the press does not throw', async ($, on) => {
   const { views, toasts } = world(on, { viewThrows: true })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:code-reviewer')
 
-  const result = await press($, 'view-implementer')
+  const result = await press($, 'view-code-reviewer')
 
-  expect(result).toEqual({ element: 'view-implementer' })
+  expect(result).toEqual({ element: 'view-code-reviewer' })
   expect(views.length).toBeGreaterThan(0)
   expect(toasts).toHaveLength(1)
   expect(toasts[0].text).not.toBe('')
@@ -228,11 +224,11 @@ test('a view that throws is one toast, and the press does not throw', async ($, 
 
 test('a toast that throws does not throw the press either', async ($, on) => {
   const { toasts } = world(on, { viewDeny: 'no', toastThrows: true })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:code-reviewer')
 
-  const result = await press($, 'view-implementer')
+  const result = await press($, 'view-code-reviewer')
 
-  expect(result).toEqual({ element: 'view-implementer' })
+  expect(result).toEqual({ element: 'view-code-reviewer' })
   expect(toasts).toHaveLength(1)
 })
 

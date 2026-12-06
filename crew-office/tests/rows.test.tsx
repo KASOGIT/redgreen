@@ -12,20 +12,18 @@ import {
   world,
 } from './kit'
 
-test('with nothing happened, ten rows, all idle, in desk order', async ($, on) => {
+test('with nothing happened, eight rows, all idle, in desk order', async ($, on) => {
   world(on)
 
   for (const surface of SURFACES) {
     const rows = await rowsOn($, surface)
-    expect(rows).toHaveLength(10)
+    expect(rows).toHaveLength(8)
     expect(rows).toEqual([
       'manager: idle',
       'test-runner: idle',
       'researcher: idle',
       'debugger: idle',
       'architect: idle',
-      'test-engineer: idle',
-      'implementer: idle',
       'reviewer: idle',
       'guest: idle',
       'advisor: idle',
@@ -188,8 +186,6 @@ test('a spawn of crew:architecture-planner gives the row architect: working', as
     'researcher: idle',
     'debugger: idle',
     'architect: working',
-    'test-engineer: idle',
-    'implementer: idle',
     'reviewer: idle',
     'guest: idle',
     'advisor: idle',

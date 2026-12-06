@@ -73,37 +73,37 @@ test('the manager is done after its own turn completes', async ($, on) => {
   await expectRows($, { manager: 'done' })
 })
 
-test('two implementers show x2, and no mark while one still runs', async ($, on) => {
+test('two architects show x2, and no mark while one still runs', async ($, on) => {
   const { clock } = world(on)
 
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
+  await spawn($, 'crew:architecture-planner')
 
-  await expectRows($, { implementer: 'working x2' })
+  await expectRows($, { architect: 'working x2' })
 
   await useTool($, 'Edit', 'a1')
-  await expectRows($, { implementer: 'working x2 Edit' })
+  await expectRows($, { architect: 'working x2 Edit' })
 
   await finishTurn($, 'answer', 'a1')
-  await expectRows($, { implementer: '1 · working Edit' })
+  await expectRows($, { architect: '1 · working Edit' })
 
   await clock.advance(5000)
   expect(await rowsOn($, 'terminal')).toEqual(
-    expectedRows({ implementer: '1 · working Edit' }),
+    expectedRows({ architect: '1 · working Edit' }),
   )
 
   await finishTurn($, 'answer', 'a2')
-  await expectRows($, { implementer: '2 · done' })
+  await expectRows($, { architect: '2 · done' })
 })
 
-test('one finished implementer of two leaves working, with a count of 1', async ($, on) => {
+test('one finished architect of two leaves working, with a count of 1', async ($, on) => {
   world(on)
 
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
+  await spawn($, 'crew:architecture-planner')
   await finishTurn($, 'answer', 'a1')
 
-  await expectRows($, { implementer: '1 · working' })
+  await expectRows($, { architect: '1 · working' })
 })
 
 for (const reason of ['answer', 'error'] as const) {

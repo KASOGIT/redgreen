@@ -5,7 +5,7 @@ export type Look = 'idle' | 'working' | 'done' | 'failed' | 'waiting' | 'advised
 const DEFAULT = 0x01000000
 const SIZE = 16
 
-const DESK_COUNT = 9
+const DESK_COUNT = 7
 const ROW_CAP = 10
 const RASTER_ROWS = 8
 const LABEL_ROWS = 2

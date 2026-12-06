@@ -100,7 +100,7 @@ const slotOf = async ($: EngineInterface, agentId: string | undefined) => {
   if (agentId === undefined) return 'manager'
 
   const known = (await read($, office)).deskOf[agentId]
-  if (known !== undefined) return known
+  if (known !== undefined && DESKS.some(([slot]) => slot === known)) return known
 
   const found = (await $.agent.list()).find(one => one.id === agentId)
 

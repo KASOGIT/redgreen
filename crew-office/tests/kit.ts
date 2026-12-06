@@ -11,21 +11,19 @@ import { PALETTE, SPRITES, STAMPS } from '../hooks/sprites'
 
 export const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
 
-// Spec: the ten desks in display order, as slot id and label.
+// Spec: the eight desks in display order, as slot id and label.
 export const DESKS: ReadonlyArray<readonly [slot: string, label: string]> = [
   ['manager', 'manager'],
   ['test-runner', 'test-runner'],
   ['domain-researcher', 'researcher'],
   ['debugger-analyst', 'debugger'],
   ['architecture-planner', 'architect'],
-  ['test-engineer', 'test-engineer'],
-  ['implementer', 'implementer'],
   ['code-reviewer', 'reviewer'],
   ['guest', 'guest'],
   ['advisor', 'advisor'],
 ]
 
-// The ten rows the pane must draw: every desk idle unless `status` says else,
+// The eight rows the pane must draw: every desk idle unless `status` says else,
 // keyed by label.
 export const expectedRows = (status: Record<string, string> = {}): string[] =>
   DESKS.map(([, label]) => `${label}: ${status[label] ?? 'idle'}`)
@@ -559,7 +557,7 @@ export const rowsOn = async ($: any, surface: (typeof SURFACES)[number]) => {
   return found.map((one: any) => one.text as string)
 }
 
-// The pane draws the same ten rows on every surface.
+// The pane draws the same eight rows on every surface.
 export const expectRows = async (
   $: any,
   status: Record<string, string> = {},

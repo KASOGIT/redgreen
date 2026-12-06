@@ -16,7 +16,7 @@ import {
 
 // Spec, S4 animation with T2 (no corner stamps): a working desk draws its plain
 // working frame whatever the tool; a waiting desk draws the undimmed idle art
-// and is not blitted; desk i of the nine shows frame (tick + i) % 4. Slot indexes:
+// and is not blitted; desk i of the seven shows frame (tick + i) % 4. Slot indexes:
 // manager 0, test-runner 1, domain-researcher 2, debugger-analyst 3, ...
 
 const words = (cells: string): number[] => {
@@ -118,10 +118,10 @@ test('a desk that is not working draws no tool art: idle desks are as before', a
   await spawn($, 'crew:test-runner')
 
   const ui = await mountPane($, 'terminal', 54)
-  const raster = await rasterOf(ui, 'implementer')
+  const raster = await rasterOf(ui, 'debugger-analyst')
   await ui.unmount()
 
-  expect(sameCells(raster.props.cells, expectedCells('implementer', 'idle', 0))).toBe(-1)
+  expect(sameCells(raster.props.cells, expectedCells('debugger-analyst', 'idle', 0))).toBe(-1)
 })
 
 // Waiting
@@ -162,11 +162,11 @@ test('the waiting desk is not blitted while the others keep their ticks', async 
   const { blits, clock } = world(on, {
     agents: [
       agentInfo('a1', 'crew:test-runner', 'waiting'),
-      agentInfo('a2', 'crew:implementer', 'running'),
+      agentInfo('a2', 'crew:debugger-analyst', 'running'),
     ],
   })
   await spawn($, 'crew:test-runner')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:debugger-analyst')
   const ui = await mountPane($, 'terminal', 54)
 
   await clock.advance(2000)
@@ -178,10 +178,10 @@ test('the waiting desk is not blitted while the others keep their ticks', async 
 
   const later = blits.slice(settled)
   expect(later.map(one => one.key)).toEqual([
-    'desk-implementer',
-    'desk-implementer',
-    'desk-implementer',
-    'desk-implementer',
+    'desk-debugger-analyst',
+    'desk-debugger-analyst',
+    'desk-debugger-analyst',
+    'desk-debugger-analyst',
   ])
 })
 
@@ -249,9 +249,9 @@ test('frameOf walks 0..3 and wraps: desk i at tick t is frame (t + i) % 4', () =
     ['manager', [0, 1, 2, 3, 0, 1, 2, 3]],
     ['test-runner', [1, 2, 3, 0, 1, 2, 3, 0]],
     ['domain-researcher', [2, 3, 0, 1, 2, 3, 0, 1]],
-    ['test-engineer', [1, 2, 3, 0, 1, 2, 3, 0]],
-    ['implementer', [2, 3, 0, 1, 2, 3, 0, 1]],
-    ['guest', [0, 1, 2, 3, 0, 1, 2, 3]],
+    ['architecture-planner', [0, 1, 2, 3, 0, 1, 2, 3]],
+    ['code-reviewer', [1, 2, 3, 0, 1, 2, 3, 0]],
+    ['guest', [2, 3, 0, 1, 2, 3, 0, 1]],
   ]
   for (const [slot, frames] of table) {
     expect({ slot, frames: frames.map((_, tick) => frameOf(tick, slot)) }).toEqual({ slot, frames })
@@ -336,15 +336,15 @@ test('one working desk (slot 1) blits frames 2, 3, 0, 1, 2 over five ticks: a cy
   })
 })
 
-test('the desk at slot 5 (test-engineer) blits frames 2 then 3: (tick + 5) % 4', async ($, on) => {
+test('the desk at slot 5 (code-reviewer) blits frames 2 then 3: (tick + 5) % 4', async ($, on) => {
   const { blits, clock } = world(on)
-  await spawn($, 'crew:test-engineer')
+  await spawn($, 'crew:code-reviewer')
   const ui = await mountPane($, 'terminal', 54)
 
   await clock.advance(1000)
   await ui.unmount()
 
-  expect(blits.map(one => one.key)).toEqual(['desk-test-engineer', 'desk-test-engineer'])
-  expect(sameCells(blits[0].cells, expectedCells('test-engineer', 'working', 2))).toBe(-1)
-  expect(sameCells(blits[1].cells, expectedCells('test-engineer', 'working', 3))).toBe(-1)
+  expect(blits.map(one => one.key)).toEqual(['desk-code-reviewer', 'desk-code-reviewer'])
+  expect(sameCells(blits[0].cells, expectedCells('code-reviewer', 'working', 2))).toBe(-1)
+  expect(sameCells(blits[1].cells, expectedCells('code-reviewer', 'working', 3))).toBe(-1)
 })

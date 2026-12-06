@@ -11,7 +11,7 @@ import { DESKS, failWrites, meterOf, mountPane, seedOffice, spawn, startTurn, wo
 
 const SLOTS = DESKS.map(([slot]) => slot)
 const [MANAGER, RUNNER, RESEARCHER] = SLOTS as [string, string, string]
-const IMPLEMENTER = 'implementer'
+const ARCHITECT = 'architecture-planner'
 
 const ANSWER = 'the step answer'
 const answerOf = (index: number) => ({ turnId: 'u1', index, answer: ANSWER, toolUses: [] })
@@ -221,9 +221,9 @@ test('a step recorded before the spawn note is written keeps its effort in the m
   seedOffice(on, { desks: {}, deskOf: {}, agents: {} })
 
   await stepOf($, { agentId: 'a1', effort: 'high' })
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
 
-  expect(await meters($, [IMPLEMENTER])).toEqual(['opus hi 0s'])
+  expect(await meters($, [ARCHITECT])).toEqual(['opus hi 0s'])
 })
 
 const CHUNKS = [

@@ -14,6 +14,7 @@ import {
   world,
 } from './kit'
 import type { WorldOptions } from './kit'
+import { headerText } from '../hooks/model'
 
 // Second review fixes Q1 to Q10 (Q10 is the tightened R5 test in
 // fixes.test.tsx). Q4 and Q6 are not here: no test can make the engine's
@@ -81,10 +82,10 @@ test('Q1 guard: a resumed agent (known, off its desk) that starts a new turn and
 
 const bashTarget = async (on: any, $: any, command: string) => {
   const { stored } = started(on)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:debugger-analyst')
   await useToolWith($, 'Bash', { command }, 'a1')
 
-  return stored().desks.implementer.target
+  return stored().desks['debugger-analyst'].target
 }
 
 test('Q2 a quoted value after NAME= leaves the Bash target unset: TOKEN="Bearer sk-1" curl x', async ($, on) => {
@@ -305,4 +306,31 @@ test('Q9 a poll stores the first line of a label that has a U+2028 in it', async
   await clock.advance(2000)
 
   expect(stored().agents.a1.label).toBe('a')
+})
+
+// Q11 (stage 6) ------------------------------------------------------------------
+
+test('Q11 a stored office from before the desks were retired: the header counts only drawn desks', () => {
+  const office = {
+    desks: {
+      implementer: { agentIds: ['a9'], count: 3 },
+      'test-runner': { agentIds: [], count: 1 },
+    },
+    deskOf: { a9: 'implementer' },
+  }
+
+  expect(headerText(office, 60)).toBe('0 working · 1 done')
+})
+
+test('Q11 an agent stored on a retired desk lands on the desk of its type when it starts a new turn', async ($, on) => {
+  world(on, { agents: [agentInfo('a1', 'crew:implementer', 'running')] })
+  const { stored } = seedOffice(on, {
+    desks: { implementer: { agentIds: [], count: 2 } },
+    deskOf: { a1: 'implementer' },
+  })
+
+  await startTurn($, 'a1')
+
+  expect(stored().desks.guest?.agentIds).toEqual(['a1'])
+  expect(stored().deskOf.a1).toBe('guest')
 })

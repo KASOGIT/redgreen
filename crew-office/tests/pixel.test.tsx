@@ -19,8 +19,6 @@ import {
 
 const SESSION = { cwd: '/', surface: 'terminal', isInteractive: true } as const
 const KEYS = DESKS.map(([slot]) => `desk-${slot}`)
-// A 54 by 40 pane has no room for ten desks: the idle advisor takes the guest's seat.
-const SEATED = [...KEYS.slice(0, 8), 'desk-advisor']
 
 const cellsOf = (slot: string, look: 'idle' | 'working' | 'done' | 'failed', frame: 0 | 1 | 2 | 3) =>
   encodeCells(composeDesk(slot, look, frame))
@@ -34,21 +32,21 @@ const agent = (id: string, type: string, status: string) => ({
   status,
 })
 
-test('a wide terminal draws nine rasters, in desk order with the advisor in the idle guest seat, 16 by 8', async ($, on) => {
+test('a wide terminal draws eight rasters, in desk order with the advisor in the free cell beside the guest, 16 by 8', async ($, on) => {
   world(on)
 
   const ui = await mountPane($, 'terminal', 54)
   const found = await rasters(ui)
   await ui.unmount()
 
-  expect(found.map((one: any) => one.key)).toEqual(SEATED)
+  expect(found.map((one: any) => one.key)).toEqual(KEYS)
   for (const one of found) {
     expect(one.props.columns).toBe(16)
     expect(one.props.rows).toBe(8)
   }
 })
 
-// S3: nine desks need 109 rows at one per line, so a 40 row pane is short: idle
+// S3: seven desks need 85 rows at one per line, so a 40 row pane is short: idle
 // rows of 10 while they fit in 38 rows, perRow desks each.
 test('a narrower wide terminal still draws rasters, as many desks as its 40 rows hold', async ($, on) => {
   world(on)
@@ -62,34 +60,31 @@ test('a narrower wide terminal still draws rasters, as many desks as its 40 rows
   }
 })
 
-test('each drawn desk shows its label, then its short status, under its raster, the advisor in the guest seat', async ($, on) => {
+test('each drawn desk shows its label, then its short status, under its raster, the advisor last', async ($, on) => {
   world(on)
 
   const ui = await mountPane($, 'terminal', 54)
   const texts = await deskTexts(ui)
   await ui.unmount()
 
-  expect(texts).toEqual(
-    [...DESKS.slice(0, 8), DESKS[9]!].flatMap(([, label]) => [label, 'idle']),
-  )
+  expect(texts).toEqual(DESKS.flatMap(([, label]) => [label, 'idle']))
 })
 
 test('the short status is working, a tool, x<N>, x<N> and a tool, done or failed', async ($, on) => {
   world(on)
 
   await spawn($, 'crew:test-runner') // a1
-  await spawn($, 'crew:implementer') // a2
-  await spawn($, 'crew:implementer') // a3
+  await spawn($, 'Explore') // a2
+  await spawn($, 'Explore') // a3
   await useToolWith($, 'Edit', {}, 'a2')
-  await spawn($, 'crew:test-engineer') // a4
-  await spawn($, 'crew:debugger-analyst') // a5
-  await useToolWith($, 'Bash', {}, 'a5')
-  await spawn($, 'crew:code-reviewer') // a6
-  await finishTurn($, 'answer', 'a6')
-  await spawn($, 'crew:architecture-planner') // a7
-  await finishTurn($, 'error', 'a7')
+  await spawn($, 'crew:debugger-analyst') // a4
+  await useToolWith($, 'Bash', {}, 'a4')
+  await spawn($, 'crew:code-reviewer') // a5
+  await finishTurn($, 'answer', 'a5')
+  await spawn($, 'crew:architecture-planner') // a6
+  await finishTurn($, 'error', 'a6')
+  await spawn($, 'crew:domain-researcher') // a7
   await spawn($, 'crew:domain-researcher') // a8
-  await spawn($, 'crew:domain-researcher') // a9
 
   const ui = await mountPane($, 'terminal', 54)
   const texts = await deskTexts(ui)
@@ -101,9 +96,8 @@ test('the short status is working, a tool, x<N>, x<N> and a tool, done or failed
     'researcher', 'x2',
     'debugger', 'Bash',
     'architect', 'error',
-    'test-engineer', 'working',
-    'implementer', 'x2 Edit',
     'reviewer', '1 · done 0s',
+    'guest', 'x2 Edit',
     'advisor', 'idle',
   ])
 })
@@ -111,12 +105,12 @@ test('the short status is working, a tool, x<N>, x<N> and a tool, done or failed
 test('the short status is cut to the 16 character desk width, with an ellipsis', async ($, on) => {
   world(on)
 
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
+  await spawn($, 'crew:architecture-planner')
   await useTool($, 'abcdefghijklmn', 'a1')
 
   const ui = await mountPane($, 'terminal', 54)
-  const status = await statusOf(ui, 'implementer')
+  const status = await statusOf(ui, 'architecture-planner')
   await ui.unmount()
 
   expect(status).toBe('x2 abcdefghijkl…')
@@ -144,8 +138,6 @@ for (const [name, surface, bodyColumns, placement] of [
       'researcher: idle',
       'debugger: idle',
       'architect: idle',
-      'test-engineer: idle',
-      'implementer: idle',
       'reviewer: idle',
       'guest: idle',
       'advisor: idle',
@@ -158,7 +150,7 @@ test('each raster carries the cells of the look its desk is in', async ($, on) =
   world(on)
 
   await spawn($, 'crew:test-runner')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await finishTurn($, 'answer', 'a2')
   await spawn($, 'crew:code-reviewer')
   await finishTurn($, 'error', 'a3')
@@ -173,7 +165,7 @@ test('each raster carries the cells of the look its desk is in', async ($, on) =
   expect(cells['desk-manager']).toBe(cellsOf('manager', 'idle', 0))
   // Phase rule (S4): test-runner is slot 1, so before any tick it draws frame (0 + 1) % 4 = 1.
   expect(cells['desk-test-runner']).toBe(cellsOf('test-runner', 'working', 1))
-  expect(cells['desk-implementer']).toBe(cellsOf('implementer', 'done', 0))
+  expect(cells['desk-architecture-planner']).toBe(cellsOf('architecture-planner', 'done', 0))
   expect(cells['desk-code-reviewer']).toBe(cellsOf('code-reviewer', 'failed', 0))
   expect(cells['desk-advisor']).toBe(cellsOf('advisor', 'idle', 0))
   expect(cells['desk-advisor']).toHaveLength(2048)
@@ -216,14 +208,14 @@ test('one working desk (slot 1) blits two frames in a second, frame 2 then 3 by 
 test('two working desks blit one raster each per tick', async ($, on) => {
   const { blits, clock } = world(on)
   await spawn($, 'crew:test-runner')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   const ui = await mountPane($, 'terminal', 54)
 
   await clock.advance(500)
   await ui.unmount()
 
   expect(blits.map(one => one.key).sort()).toEqual([
-    'desk-implementer',
+    'desk-architecture-planner',
     'desk-test-runner',
   ])
 })
@@ -287,8 +279,8 @@ test('the last working desk finishing stops the blits', async ($, on) => {
 
 test('a desk still working after one of two finishes keeps blitting', async ($, on) => {
   const { blits, clock } = world(on)
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
+  await spawn($, 'crew:architecture-planner')
   const ui = await mountPane($, 'terminal', 54)
 
   await finishTurn($, 'answer', 'a1')
@@ -375,12 +367,12 @@ test('an agent absent from the list leaves its desk working', async ($, on) => {
 test('a listed finished agent does not end its desk while another agent of it runs', async ($, on) => {
   const { clock } = world(on, {
     agents: [
-      agent('a1', 'crew:implementer', 'completed'),
-      agent('a2', 'crew:implementer', 'running'),
+      agent('a1', 'crew:architecture-planner', 'completed'),
+      agent('a2', 'crew:architecture-planner', 'running'),
     ],
   })
-  await spawn($, 'crew:implementer')
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
+  await spawn($, 'crew:architecture-planner')
 
   await clock.advance(2000)
   await clock.settle()
@@ -390,9 +382,7 @@ test('a listed finished agent does not end its desk while another agent of it ru
     'test-runner: idle',
     'researcher: idle',
     'debugger: idle',
-    'architect: idle',
-    'test-engineer: idle',
-    'implementer: 1 · working',
+    'architect: 1 · working',
     'reviewer: idle',
     'guest: idle',
     'advisor: idle',
@@ -408,6 +398,6 @@ test('the manager desk shows the working look during its own turn',async ($, on)
   const found = await rasters(ui)
   await ui.unmount()
 
-  expect(found).toHaveLength(9)
+  expect(found).toHaveLength(8)
   expect(found[0].props.cells).toBe(cellsOf('manager', 'working', 0))
 })

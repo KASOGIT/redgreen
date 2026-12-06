@@ -16,7 +16,7 @@ const FIVE = { kind: 'five_hour', percentUsed: 42.4 }
 const SEVEN = { kind: 'seven_day', percentUsed: 17.6 }
 const SPEND = { kind: 'spend_limit', percentUsed: 63 }
 
-// A session with one running implementer and the poll that has run once: the
+// A session with one running architect and the poll that has run once: the
 // header the pane draws at this width, read back from the mounted pane.
 const headerAfterPoll = async (
   $: any,
@@ -26,11 +26,11 @@ const headerAfterPoll = async (
   bodyRows = 80,
 ) => {
   const { clock } = world(on, {
-    agents: [agentInfo('a1', 'crew:implementer', 'running')],
+    agents: [agentInfo('a1', 'crew:architecture-planner', 'running')],
     usage: sessionUsage(40, 1.5, rateLimits),
   })
   seedOffice(on, EMPTY)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   await clock.advance(2000)
   await clock.settle()
   const ui = await mountPane($, 'terminal', bodyColumns, 'dock', bodyRows)
@@ -142,11 +142,11 @@ test('headerText on a previous-version usage draws no 5h or 7d segment', () => {
 test('a later poll without the five_hour window drops 5h from the header and from the saved usage', async ($, on) => {
   const answers = [[FIVE, SEVEN], [SEVEN]]
   const { clock } = world(on, {
-    agents: [agentInfo('a1', 'crew:implementer', 'running')],
+    agents: [agentInfo('a1', 'crew:architecture-planner', 'running')],
     usageByCall: async call => sessionUsage(40, 1.5, answers[call - 1] ?? [SEVEN]),
   })
   const { stored } = seedOffice(on, EMPTY)
-  await spawn($, 'crew:implementer')
+  await spawn($, 'crew:architecture-planner')
   const drawn = async () => {
     const ui = await mountPane($, 'terminal', 100, 'dock', 80)
     const text = await headerOf(ui)
