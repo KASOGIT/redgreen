@@ -12,7 +12,7 @@ Rules:
 
 - Local, reversible edits only. Never overwrite a file without showing the diff and asking. Merge into an existing `CLAUDE.md`, never replace.
 - Never push, open a PR or message anyone without asking. Never commit to a protected branch.
-- Write only: `CLAUDE.md`, `.claude/rules/tdd.md`, `.claude/crew.json`, what `crew-vendor` writes, and (step 6) the local settings override. Nothing else, and nothing in `~/.claude`, except the rename or delete a clash or keep/take decision calls for, done only with the user's OK.
+- Write only: `CLAUDE.md`, `.claude/rules/tdd.md`, `.claude/rules/<kind>.md` for the kinds step 1 found, `.claude/crew.json`, what `crew-vendor` writes, and (step 6) the local settings override. Nothing else, and nothing in `~/.claude`, except the rename or delete a clash or keep/take decision calls for, done only with the user's OK.
 - Templates are in `${CLAUDE_PLUGIN_ROOT}/skills/adopt/templates/`. Fill the `<PLACEHOLDERS>` from what you found.
 - The script is `${CLAUDE_PLUGIN_ROOT}/bin/crew-vendor` (also on PATH while the plugin is enabled).
 
@@ -35,6 +35,7 @@ Find, and note the evidence for each:
 - languages and package manager; monorepo or not (workspaces, nx, turbo, lerna);
 - test runner and the exact commands: all tests, one test file, type-check, lint, format, and what to run before committing;
 - source folders and test file patterns (they feed the rule's `paths:` and `crew.json`);
+- the kinds of work present, each with its evidence and globs: backend (HTTP routes or handlers, database schema, migrations, repositories, queue consumers), infra (Dockerfile or compose, CI workflows, infrastructure as code, deploy config), frontend (components, pages, stylesheets);
 - CI config and the commands it uses;
 - commit conventions (commitlint, PR title lint, history) and PR rules;
 - protected branches and the base branch PRs target;
@@ -43,17 +44,18 @@ Find, and note the evidence for each:
 
 ## 2. Ask only what you could not determine
 
-At most five questions, each with your best guess as the default: which areas are costly to get wrong (irreversible effects: what a mistake costs in this product's domain, auth, data migrations, production admin commands, personal data), because they become the escalation list; protected branches and base branch if unclear; hook mode, `nudge` (default) or `enforce`; and the source roots if the layout is ambiguous.
+At most five questions, each with your best guess as the default: which areas are costly to get wrong (irreversible effects: what a mistake costs in this product's domain, auth, data migrations, production admin commands, personal data), because they become the escalation list; protected branches and base branch if unclear; hook mode, `enforce` (default) or `nudge` for a team that wants the hook to remind rather than block (`confirmRed: true` stays the default in either mode); and the source roots if the layout is ambiguous.
 
 ## 3. Plan, then wait
 
-Run `crew-vendor plan .` (the plan itself writes nothing, and nothing else is written before the OK). Show its output and, next to it, every project file you will create or modify, one line each, and what you leave alone. At most 30 lines of your own. List `.claude/crew.json` among them with the content it will get: the keys and values of the crew config template filled from step 2, and `managerModel` only when the repo's owner asked for the `feature` workflow to start on a given model (with it, `crew-vendor` writes `model: <value>` into the copied `feature` skill). If the plan reports a CLASH (a file the repo already has with the same name as a crew file) or local edits, list them: the user decides per file, as in update mode (keep or take, where take replaces the local file only after the user chose it, or rename the local file and give it a different frontmatter `name:`), and you do not apply the copy until they have. After resolving a clash, run `crew-vendor plan .` again (re-plan) and show the new plan. Wait for an explicit OK on the last plan.
+Run `crew-vendor plan .` (the plan itself writes nothing, and nothing else is written before the OK). Show its output and, next to it, every project file you will create or modify, one line each, and what you leave alone. At most 30 lines of your own. List `.claude/crew.json` among them with the content it will get: the keys and values of the crew config template filled from step 2, with `managerModel: opus` and `confirmRed: true` by default (the workflow's evidence is all on Opus), a different model only when the repo's owner asks for one; `crew-vendor` writes `model: <value>` into the copied `feature` skill. If the plan reports a CLASH (a file the repo already has with the same name as a crew file) or local edits, list them: the user decides per file, as in update mode (keep or take, where take replaces the local file only after the user chose it, or rename the local file and give it a different frontmatter `name:`), and you do not apply the copy until they have. After resolving a clash, run `crew-vendor plan .` again (re-plan) and show the new plan. Wait for an explicit OK on the last plan.
 
 ## 4. Write the project facts
 
 1. **`CLAUDE.md`** from `templates/CLAUDE.md.tmpl`. If one exists, merge: add missing sections, keep existing text, show the diff. Sections: what the product is and what a mistake costs; repo map; the exact commands (install, run, all tests, one test, type-check, lint, format, before committing); git and PR rules; the escalation list; invariants that must always hold; pointers to `.claude/rules/*.md`. Under 150 lines. One owner file per topic, others link to it. No version numbers, file counts or anything a linter already enforces.
 2. **`.claude/rules/tdd.md`** from `templates/tdd.md`. Set `paths:` to the production source globs (a rule without `paths:` loads every session, so never leave it out) and fill in this repo's exact commands. The template already carries the generic protocol (right-reason red, oracle, tautology list); keep it and add only what is specific to the repo.
-3. **`.claude/crew.json`** from `templates/crew.json`: the config the hooks read. The schema is `${CLAUDE_PLUGIN_ROOT}/hooks/crew.schema.json`: read it for valid keys and values, and an example sits beside it. Do not restate the schema anywhere. Validate the result against it when a validator is available, otherwise at least `jq . .claude/crew.json`. Write it exactly as the plan showed it, before `apply`, since `crew-vendor` reads `managerModel` from it.
+3. **`.claude/rules/<kind>.md`** from `templates/<kind>.md`, one per kind step 1 found (backend, infra, frontend), none for a kind without evidence. Set `paths:` to that kind's globs, fill in the repo's layout and commands, and leave the Learnings section for later corrections. `frontend.md` holds conventions only, never a design direction: that is the design lock's job.
+4. **`.claude/crew.json`** from `templates/crew.json`: the config the hooks read. The schema is `${CLAUDE_PLUGIN_ROOT}/hooks/crew.schema.json`: read it for valid keys and values, and an example sits beside it. Do not restate the schema anywhere. Validate the result against it when a validator is available, otherwise at least `jq . .claude/crew.json`. Write it exactly as the plan showed it, before `apply`, since `crew-vendor` reads `managerModel` from it.
 
 ## 5. Copy the plugin in
 

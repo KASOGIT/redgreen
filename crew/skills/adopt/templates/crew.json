@@ -2,8 +2,10 @@
   "$schema": "./hooks/crew/crew.schema.json",
   "baseBranch": "<BASE_BRANCH>",
   "protectedBranches": ["<PROTECTED_BRANCH>"],
+  "managerModel": "opus",
+  "confirmRed": true,
   "specFirst": {
-    "mode": "nudge",
+    "mode": "enforce",
     "ruleFile": ".claude/rules/tdd.md",
     "roots": [
       { "path": "<SOURCE_ROOT, for example src>", "moduleDepth": 1 }
