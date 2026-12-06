@@ -39,6 +39,12 @@ Two opt-in booleans steer the `feature` workflow, both off by default: `confirmR
 
 A project extends `/feature` without editing the vendored copy: `.claude/crew/feature.md` holds extra steps or gates the workflow reads at its spec step. It may add, never remove RED, the final gate or the escalation list. Updates never write it, nor `CLAUDE.md` or `.claude/rules/`.
 
+## How changes are measured
+
+No change to the crew ships on opinion. Each one runs the same eval cases on the published version and on the candidate, five runs per case and arm. It ships when no grader loses 0.4 or more of its pass rate against the published version. Two such losses drop it, and a single one gets a second set of five runs judged on the pooled runs. Trigger cases (`crew/evals/`) check that a skill fires; outcome cases (`crew/evals-outcome/`) let the workflow write code in a scaffolded repo and grade the result by files and commits, not by which tool ran. A change to a skill's description must ship on both. Each agent's model and effort were picked by replaying real tasks on each candidate model, and a cheaper one stays only at parity.
+
+To run the same gate on your own change, run the eval command below once from a checkout of the published version and once from your edited copy, with `--runs 5` and the same cases, then compare the pass rate of each grader across the two reports.
+
 ## Tests
 
 The tests live in the source repository this marketplace is published from, not here. From that repository (they need `bash` and `jq`):
