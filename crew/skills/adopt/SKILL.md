@@ -40,6 +40,7 @@ Find, and note the evidence for each:
 - commit conventions (commitlint, PR title lint, history) and PR rules;
 - protected branches and the base branch PRs target;
 - existing `CLAUDE.md` and `.claude/` (settings, rules, agents, skills, hooks);
+- the project's knowledge for the docs map: decision records (`docs/decisions/`, `docs/adr/` and the like), business-rule and domain docs, a glossary, and project skills in `.claude/skills/` with what each is for;
 - whether `jq` and `git` are installed (the hooks and the script need both).
 
 ## 2. Ask only what you could not determine
@@ -52,7 +53,7 @@ Run `crew-vendor plan .` (the plan itself writes nothing, and nothing else is wr
 
 ## 4. Write the project facts
 
-1. **`CLAUDE.md`** from `templates/CLAUDE.md.tmpl`. If one exists, merge: add missing sections, keep existing text, show the diff. Sections: what the product is and what a mistake costs; repo map; the exact commands (install, run, all tests, one test, type-check, lint, format, before committing); git and PR rules; the escalation list; invariants that must always hold; pointers to `.claude/rules/*.md`. Under 150 lines. One owner file per topic, others link to it. No version numbers, file counts or anything a linter already enforces.
+1. **`CLAUDE.md`** from `templates/CLAUDE.md.tmpl`. If one exists, merge: add missing sections, keep existing text, show the diff. Sections: what the product is and what a mistake costs; repo map; docs map (only the docs and project skills step 1 found); the exact commands (install, run, all tests, one test, type-check, lint, format, before committing); git and PR rules; the escalation list; invariants that must always hold; pointers to `.claude/rules/*.md`. Under 150 lines. One owner file per topic, others link to it. No version numbers, file counts or anything a linter already enforces.
 2. **`.claude/rules/tdd.md`** from `templates/tdd.md`. Set `paths:` to the production source globs (a rule without `paths:` loads every session, so never leave it out) and fill in this repo's exact commands. The template already carries the generic protocol (right-reason red, oracle, tautology list); keep it and add only what is specific to the repo.
 3. **`.claude/rules/<kind>.md`** from `templates/<kind>.md`, one per kind step 1 found (backend, infra, frontend), none for a kind without evidence. Set `paths:` to that kind's globs, fill in the repo's layout and commands, and leave the Learnings section for later corrections. `frontend.md` holds conventions only, never a design direction: that is the design lock's job.
 4. **`.claude/crew.json`** from `templates/crew.json`: the config the hooks read. The schema is `${CLAUDE_PLUGIN_ROOT}/hooks/crew.schema.json`: read it for valid keys and values, and an example sits beside it. Do not restate the schema anywhere. Validate the result against it when a validator is available, otherwise at least `jq . .claude/crew.json`. Write it exactly as the plan showed it, before `apply`, since `crew-vendor` reads `managerModel` from it.

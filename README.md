@@ -37,7 +37,21 @@ Per repo, in `.claude/crew.json` (every key optional; without it the spec-first 
 
 Two opt-in booleans steer the `feature` workflow, both off by default: `confirmRed` pauses before the RED commit and waits for the developer's OK, and `openPullRequest` ends the report with a drafted PR and, after an explicit OK, pushes the branch and opens a draft pull request. A third key, `review`, decides the clean-context review in the solo lane: `auto` (the default) reviews when the diff adds a new source file, spans 3 or more source files or more than 100 changed lines, touches the escalation list or comes from a plan file; `always` and `off` force it either way.
 
-A project extends `/feature` without editing the vendored copy: `.claude/crew/feature.md` holds extra steps or gates the workflow reads at its spec step. It may add, never remove RED, the final gate or the escalation list. Updates never write it, nor `CLAUDE.md` or `.claude/rules/`.
+## Teach the crew your project
+
+The plugin holds no project facts. Each workflow reads them from files the repo owns, so the crew gets sharper as the project writes down what it knows. Updates never write any of these files.
+
+| Knowledge | File | Read by |
+|---|---|---|
+| What the product is, what a mistake costs, commands, base branch, escalation list, invariants | `CLAUDE.md` | every skill and agent; `code-reviewer` checks the invariants on each diff |
+| Where the docs live: decision records, business rules, glossary, project skills | the Docs map section of `CLAUDE.md` | `domain-researcher` starts there |
+| Conventions for one kind of code (backend, infra, frontend) and the test protocol | `.claude/rules/<kind>.md`, `.claude/rules/tdd.md` with `paths:` | the session, when it opens a matching file |
+| Extra steps, gates or checklist items for one workflow | `.claude/crew/<skill>.md` (`feature`, `debug`, `review`, `audit`, `research`) | that skill; it passes the lines that concern an agent into the agent's brief |
+| A locked visual direction | `.claude/rules/design.md` starting with `# Design lock` | `/feature` on UI work |
+
+An extension file may add, never remove or override a rule of the skill: `/feature` keeps RED, the final gate and the escalation list, `/debug` its escalation stop, reproduction and full suite, `/review` and `/audit` the disprove pass (and `/audit` its edit no code and secrets rules), `/research` its edit no code rule and the escalation list. For example, a `.claude/crew/review.md` line "every new public function is listed in `FUNCTIONS.md`" reaches every reviewer brief. `/review` reads its file from the base branch, so a branch cannot change the rules of its own review.
+
+Corrections flow back: `/debug` and `/feature` write a rule a fix exposed to the nearest rule file or `CLAUDE.md` in the same change, and each `.claude/rules/<kind>.md` keeps a Learnings section for them. `/crew:adopt` writes the first version of `CLAUDE.md`, its Docs map and the rule files from what it finds in the repo.
 
 ## How changes are measured
 
