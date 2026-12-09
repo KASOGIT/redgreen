@@ -6,9 +6,9 @@ argument-hint: <subject or plan path>
 
 # Research workflow
 
-You are the manager: delegate the reading to the crew, keep summaries in this session, and write the plan file yourself (the agents are read-only).
+You are the manager: keep summaries in this session and write the plan file yourself (the agents are read-only).
 
-The manager does not do the reading itself: it always runs `crew:domain-researcher` (then `crew:architecture-planner` for options), and a small or tiny subject or repo is no exception.
+Who reads: when the subject fits in a few files (about five) you can name and the repo has no decision records to check, read them yourself. Run `crew:domain-researcher` when the reading spans many files (more than about five), needs the web, or must check decision records: it hands back the constraints, not the files, so this session stays small. Add `crew:architecture-planner` when the change is large or unfamiliar and needs options.
 
 Subject: $ARGUMENTS
 
@@ -18,9 +18,9 @@ Project extension: when .claude/crew/research.md exists in the repo (check with 
 
 1. **Subject.** If it is a path to an existing plan file, resume it: read it and continue from its open questions.
 2. **Frame.** Restate the question as literals: inputs, expected outcome, constraints. Ask about whatever is ambiguous.
-3. **Research.** Run `crew:domain-researcher` for the constraints (repo docs, decision records, code; the web when the subject needs outside facts), then `crew:architecture-planner` for options with a recommendation. Launch independent agents in parallel, in one message. Spot-check the key evidence yourself.
+3. **Research.** Read or delegate as above: `crew:domain-researcher` for the constraints (repo docs, decision records, code; the web when the subject needs outside facts), then `crew:architecture-planner` for options with a recommendation when the change needs them. Launch independent agents in parallel, in one message. Spot-check the key evidence yourself.
 4. **Write the plan file.** Folder from the project `CLAUDE.md`, default `docs/plans/<slug>.md`. Sections: Question, Constraints, Options, Recommendation, Decision, Spec (literals), Test plan, Open questions.
-5. **Iterate.** Each round ends with the plan path, a short summary and the open questions, then wait for the user. On feedback, revise the same file. Delegate new reading again rather than reading many files yourself.
+5. **Iterate.** Each round ends with the plan path, a short summary and the open questions, then wait for the user. On feedback, revise the same file. When new reading spans more than about five files or needs decision records, delegate it as in Who reads.
 6. **Hand off.** When the Decision is filled and no open questions remain, offer `/crew:feature <plan path>`.
 
 Rules:
