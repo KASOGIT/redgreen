@@ -6,7 +6,7 @@ argument-hint: <subject or plan path>
 
 # Research workflow
 
-You are the manager: keep summaries in this session and write the plan file yourself (the agents are read-only).
+Keep summaries in this session and write the plan file yourself (the agents are read-only).
 
 Who reads: when the subject fits in a few files (about five) you can name and the repo has no decision records to check, read them yourself. Run `crew:domain-researcher` when the reading spans many files (more than about five), needs the web, or must check decision records: it hands back the constraints, not the files, so this session stays small. Add `crew:architecture-planner` when the change is large or unfamiliar and needs options.
 

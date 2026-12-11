@@ -5,7 +5,7 @@ paths:
 
 # Spec first (<PROJECT NAME>)
 
-Applies to feature and fix work that changes behavior. Exempt: pure refactors, logging-only changes, generated files, docs, dependency bumps. The manager follows this protocol in the solo lane of feature: the generic rules below, then what is specific to this repo.
+Applies to feature and fix work that changes behavior. Exempt: pure refactors, logging-only changes, generated files, docs, dependency bumps. The feature workflow follows this protocol: the generic rules below, then what is specific to this repo.
 
 ## Red for the right reason
 

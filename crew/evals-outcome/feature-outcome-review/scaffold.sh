@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# feature-outcome's repo plus .claude/crew.json with review: always, so the solo lane must run the review. ./test.sh prints PASS n/n as its last line when every check passes.
+# feature-outcome's repo plus .claude/crew.json with review: always, so the run must include the review. ./test.sh prints PASS n/n as its last line when every check passes.
 set -e
 git init -q -b main .
 git config user.email eval@localhost

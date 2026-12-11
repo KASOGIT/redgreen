@@ -43,7 +43,7 @@ When AskUserQuestion is unavailable or no developer is in the session (headless,
 
 ## The lock
 
-After the pick, the manager writes the lock as exempt work ("design lock"), committed as `chore(design): ...`. It writes:
+After the pick, write the lock yourself as exempt work ("design lock"), committed as `chore(design): ...`. It writes:
 
 - .claude/rules/design.md with `paths:` frontmatter on the repo's UI globs, then the heading `# Design lock` right after it, then the direction name, the rationale, the token table, and do and do not lists. The lists include: reuse existing tokens; adding one is a design change, ask first.
 - The tokens in the stack's own file (the Tailwind theme or `@theme`), else `src/styles/tokens.css`.
