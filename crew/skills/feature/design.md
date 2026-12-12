@@ -39,7 +39,7 @@ Rules for every direction:
 
 Ask with AskUserQuestion: one question, one option per direction, a preview on each option showing palette and type.
 
-When AskUserQuestion is unavailable or no developer is in the session (headless, background, scheduled): name the directions in the last message, end it with the line `waiting for design direction`, and write nothing.
+When AskUserQuestion is unavailable or no developer is in the session (headless, background, scheduled): name the directions in the last message, append an entry to .crew/blockers.md, left uncommitted (the date, the skill and step, what blocked, the directions as options and your recommendation), write no UI file, and end the message with two lines: `waiting for design direction`, then "blocked: see .crew/blockers.md".
 
 ## The lock
 

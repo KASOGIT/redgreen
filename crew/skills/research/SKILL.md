@@ -24,6 +24,6 @@ Project extension: when .claude/crew/research.md exists in the repo (check with 
 6. **Hand off.** When the Decision is filled and no open questions remain, offer `/crew:feature <plan path>`.
 
 Rules:
-- Edit no code, only the plan file.
+- Edit no code, only the plan file (and .crew/blockers.md in a run with no developer).
 - Never commit on a protected branch: create a branch with `git checkout -b <branch>` before committing the plan file.
-- The escalation list in the project `CLAUDE.md` applies: stop and ask before anything on it.
+- The escalation list in the project `CLAUDE.md` applies: stop and ask before anything on it. With no developer in the session (background, scheduled or headless run), ask nothing and wait for no one: put each ambiguity or escalation in the plan file's Open questions and commit the plan file as usual, append an entry for each to .crew/blockers.md, left uncommitted (the date, the skill and step, the decision, the options and your recommendation), then stop. The last line of the last message is "blocked: see .crew/blockers.md".
