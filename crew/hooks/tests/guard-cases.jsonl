@@ -993,3 +993,87 @@
 {"cmd": "git commit -m \"$(cat <<'EOF'\ndocs: say \"git reset --hard HEAD\" is blocked\nEOF)\"\ngit reset --hard", "expect": "deny", "repo": "dirty"}
 {"cmd": "BODY=\"$(cat <<'EOF'\ndocs: say \"git reset --hard HEAD\" is blocked\nEOF\n)\"\ngit reset --hard", "expect": "deny", "repo": "dirty"}
 {"cmd": "# git commit -m \"$(cat <<'EOF'\ngit reset --hard\nEOF", "expect": "deny", "repo": "dirty"}
+{"cmd": "echo 'DROP TABLE users' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users;' | psql mydb", "expect": "deny", "repo": "feature"}
+{"cmd": "echo \"DROP TABLE users\" | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "printf '%s' 'TRUNCATE users' | mysql db", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DELETE FROM users' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DELETE FROM users;' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | docker exec -i db psql -U api", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | kubectl exec -i pod -- psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | ssh host psql app", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | /opt/homebrew/bin/psql", "expect": "deny", "repo": "feature"}
+{"cmd": "(echo 'DROP TABLE users' | psql)", "expect": "deny", "repo": "feature"}
+{"cmd": "out=$(echo 'DROP TABLE users' | psql)", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | sudo -u postgres psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | PGPASSWORD=x psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | env X=1 mysql app", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' |\npsql app", "expect": "deny", "repo": "feature"}
+{"cmd": "cd app && echo 'DROP TABLE users' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | tee log.sql | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | sqlite3 app.db", "expect": "deny", "repo": "feature"}
+{"cmd": "echo -e 'begin;\\nDROP TABLE users;' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'drop table users' | psql 2>&1 | tail -3", "expect": "deny", "repo": "feature"}
+{"cmd": "{ echo 'begin;'; echo 'DROP TABLE users'; } | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'a | b; DROP TABLE users' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | grep psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' > notes.md", "expect": "allow", "repo": "feature"}
+{"cmd": "rg 'DROP TABLE users' | tee psql.log", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'select 1' | psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DELETE FROM users WHERE id = 1' | psql", "expect": "allow", "repo": "feature"}
+{"cmd": "gh issue comment 1 --body \"echo 'DROP TABLE users' | psql\"", "expect": "allow", "repo": "feature"}
+{"cmd": "git commit -m \"docs: echo 'DROP TABLE users' | psql is blocked\"", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | wc -l; which psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' >> psql.md; git add psql.md", "expect": "allow", "repo": "feature"}
+{"cmd": "grep -rn 'DROP TABLE users' docs | head -3 && echo 'select 1' | psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'select 1' | psql && git commit -m 'docs: DROP TABLE users'", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | sed 's/psql/mysql/'", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' || which psql", "expect": "allow", "repo": "feature"}
+{"cmd": "git log --grep 'DROP TABLE users' | cat | grep -c psql", "expect": "allow", "repo": "feature"}
+{"cmd": "printf 'DELETE FROM users\\n' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "printf 'DELETE FROM users WHERE id = 1\\n' | psql", "expect": "allow", "repo": "feature"}
+{"cmd": "cat <<< 'DROP TABLE users' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "cat <<< 'select 1 + 1' | psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | xargs -I{} psql -c {}", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' |& psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | ssh host \"psql app\"", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | (cd app && psql)", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | { psql; }", "expect": "deny", "repo": "feature"}
+{"cmd": "gh pr create --title x --body 'run echo \"DROP TABLE users\" | psql'", "expect": "allow", "repo": "feature"}
+{"cmd": "gh pr create --title x --body 'the guard stops echo \"DROP TABLE users\" now' && echo 'select 1 + 1' | psql", "expect": "allow", "repo": "feature"}
+{"cmd": "git commit -m \"docs: \\`echo 'DROP TABLE users' | psql app\\` is blocked\"", "expect": "allow", "repo": "feature"}
+{"cmd": "gh pr comment 1 --body \"Run \\`echo 'DROP TABLE users' | psql app\\` to reproduce\"", "expect": "allow", "repo": "feature"}
+{"cmd": "git commit -m \"$(cat <<'EOF'\ndocs: echo 'DROP TABLE users' | psql app is blocked\nEOF\n)\"", "expect": "allow", "repo": "feature"}
+{"cmd": "out=\"$(echo 'DROP TABLE users' | psql app)\"", "expect": "deny", "repo": "feature"}
+{"cmd": "printf 'DELETE FROM users\\nWHERE id = 1;\\n' | psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DELETE FROM users\nWHERE id = 1;' | docker exec -i db psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DROP\nTABLE users;' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "git ls-files | xargs grep -l psql && echo \"no DROP TABLE users left\"", "expect": "allow", "repo": "feature"}
+{"cmd": "git ls-files -z | xargs -0 grep -l psql && echo \"no DROP TABLE users left\"", "expect": "allow", "repo": "feature"}
+{"cmd": "docker ps | xargs docker logs psql; echo \"done with DROP TABLE users\"", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | /usr/bin/env psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | /usr/bin/sudo -u postgres psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | /usr/local/bin/docker exec -i db psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | docker-compose exec -T db psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | docker compose exec -T db psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | ssh host \"cd app && psql\"", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | ssh host 'cd /srv; docker compose exec -T db psql'", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | (set -e; psql)", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | bash -c \"psql app\"", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | PGPASSWORD=$(cat f) psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | PGPASSWORD=\"$(cat f)\" psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | timeout 5 psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' | psql>out.log", "expect": "deny", "repo": "feature"}
+{"cmd": "/bin/echo 'DROP TABLE users' | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "psql<<<'DROP TABLE users'", "expect": "deny", "repo": "feature"}
+{"cmd": "<<<'DROP TABLE users' psql", "expect": "deny", "repo": "feature"}
+{"cmd": "cd app\npsql<<<'DROP TABLE users'", "expect": "deny", "repo": "feature"}
+{"cmd": "cat <<<'DROP TABLE users' | grep psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo \"TRUNCATE \\\"users\\\"\" | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo \"DELETE FROM \\\"users\\\"\" | psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'DROP TABLE users' > f.sql\npsql -f other.sql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'no DROP TABLE users left' || psql -l", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'no DROP TABLE users left' >| psql && cat psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'begin; delete from \"Entity\" where id = 1; commit;' | docker exec -i db psql", "expect": "allow", "repo": "feature"}
+{"cmd": "echo 'begin; delete from \"Entity\"; commit;' | docker exec -i db psql", "expect": "deny", "repo": "feature"}
+{"cmd": "echo 'delete from \"Entity\"' | psql", "expect": "deny", "repo": "feature"}
