@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Runs every case in guard-cases.jsonl against ../guard-destructive.sh.
-# A case: {"cmd": "...", "expect": "allow|deny|ask", "repo": "none|main|feature|stable"}.
+# A case: {"cmd": "...", "expect": "allow|deny|ask", "repo": "none|main|feature|stable|dirty|staged|untracked"}.
 # repo=main runs in a scratch git repo on main tracking origin/main, stable on a branch tracking
-# origin/stable, feature on a branch with no upstream, none (default) outside any repo.
+# origin/stable, feature on a branch with no upstream, none (default) outside any repo. dirty holds an
+# unstaged change to a tracked file, staged a staged one, untracked only an untracked file; the rest are clean.
 # Optional per-case project config, written to <repo>/.claude/crew.json for that case only:
 #   config     text written verbatim as the config file (may be malformed on purpose)
 #   env        nojq | nogit: PATH lacks the tool and CREW_FALLBACK_PATH is empty; minpath: PATH holds only core
 #              tools and jq and git are reachable only through CREW_FALLBACK_PATH; jqfail: PATH holds core
-#              tools and a jq stub that exits 3
+#              tools and a jq stub that exits 3; nohome: HOME is unset
 #   maxms      fail when the hook takes longer than this many milliseconds (an absolute limit: keep it far
 #              above the measured time, since the suites run concurrently under bin/check)
 #   maxcpums   fail when the CPU time (user + sys of the hook and its children) of 8 hook runs on cmd exceeds
@@ -44,6 +45,17 @@ git clone -q "$TMP/remote.git" "$TMP/feature" 2>/dev/null
 git -C "$TMP/feature" checkout -q -b feature/x
 git -C "$TMP/feature" branch --unset-upstream 2>/dev/null || true
 git clone -q -b stable "$TMP/remote.git" "$TMP/stable" 2>/dev/null
+for kind in dirty staged untracked; do
+  git clone -q "$TMP/remote.git" "$TMP/$kind" 2>/dev/null
+  git -C "$TMP/$kind" checkout -q -b feature/x
+  echo one >"$TMP/$kind/a.txt"
+  git -C "$TMP/$kind" add a.txt
+  git -C "$TMP/$kind" -c user.email=t@t -c user.name=t commit -q -m a
+done
+echo two >"$TMP/dirty/a.txt"
+echo two >"$TMP/staged/a.txt"
+git -C "$TMP/staged" add a.txt
+echo new >"$TMP/untracked/b.txt"
 mkdir -p "$TMP/none"
 now_ms() { perl -MTime::HiRes=time -e 'print int(time*1000)'; }
 

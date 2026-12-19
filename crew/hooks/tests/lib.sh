@@ -34,7 +34,7 @@ scratch_setup() {
 }
 
 # apply_env_mode <mode>: sets hook_path and appends to env_args for the modes both runners share
-# (nojq, nogit, minpath, jqfail); any other mode leaves PATH as it is.
+# (nojq, nogit, minpath, jqfail, nohome); any other mode leaves PATH as it is.
 apply_env_mode() {
   hook_path="$PATH"
   case "$1" in
@@ -42,6 +42,7 @@ apply_env_mode() {
     nogit) hook_path="$TMP/corejq"; env_args+=(CREW_FALLBACK_PATH="") ;;
     jqfail) hook_path="$TMP/jqfail"; env_args+=(CREW_FALLBACK_PATH="") ;;
     minpath) hook_path="$TMP/core"; env_args+=(CREW_FALLBACK_PATH="$TMP/fake") ;;
+    nohome) env_args=(-u HOME ${env_args[@]+"${env_args[@]}"}) ;;
   esac
 }
 
