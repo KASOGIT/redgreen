@@ -100,6 +100,12 @@ check "schema review is an enum of auto, always, off" "$([[ "$(jq -c '.propertie
 check "schema review default is auto" "$([[ "$(jq -r '.properties.review.default' "$SCHEMA")" == "auto" ]] && echo 0 || echo 1)"
 check "crew.example.json carries review: auto" "$([[ "$(jq -r '.review' "$EX")" == "auto" ]] && echo 0 || echo 1)"
 
+# The browser review of the feature workflow: off by default, ask or auto.
+check "schema reviewViewer is an enum of off, ask, auto" "$([[ "$(jq -c '.properties.reviewViewer.enum' "$SCHEMA")" == '["off","ask","auto"]' ]] && echo 0 || echo 1)"
+check "schema reviewViewer default is off" "$([[ "$(jq -r '.properties.reviewViewer.default' "$SCHEMA")" == "off" ]] && echo 0 || echo 1)"
+check "schema reviewViewer says it needs Hunk with --web and that CREW_REVIEW_VIEWER wins" "$(jq -e '.properties.reviewViewer.description | test("Hunk") and test("--web") and test("CREW_REVIEW_VIEWER")' "$SCHEMA" >/dev/null 2>&1 && echo 0 || echo 1)"
+check "crew.example.json carries reviewViewer: off" "$([[ "$(jq -r '.reviewViewer' "$EX")" == "off" ]] && echo 0 || echo 1)"
+
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 SHARDS=4

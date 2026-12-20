@@ -37,6 +37,8 @@ Per repo, in `.claude/crew.json` (every key optional; without it the spec-first 
 
 Two opt-in booleans steer the `feature` workflow, both off by default: `confirmRed` pauses before the RED commit and waits for the developer's OK, and `openPullRequest` ends the report with a drafted PR and, after an explicit OK, pushes the branch and opens a draft pull request. A third key, `review`, decides the clean-context review: `auto` (the default) reviews when the diff adds a new source file, spans 3 or more source files or more than 100 changed lines, touches the escalation list or comes from a plan file; `always` and `off` force it either way.
 
+A fourth key, `reviewViewer`, opens the finished diff in the browser so the developer reviews it before the PR. `auto` starts the review and puts its URL in the report, `ask` ends the report with the question, `off` (the default) does neither. It needs [Hunk](https://github.com/modem-dev/hunk) with `--web`, and a developer in the session. Comments left on the page are read back when the developer asks to address them. The `CREW_REVIEW_VIEWER` environment variable wins over the key, so one developer can turn it on without changing a shared repo.
+
 ## Teach the crew your project
 
 The plugin holds no project facts. Each workflow reads them from files the repo owns, so the crew gets sharper as the project writes down what it knows. Updates never write any of these files.
