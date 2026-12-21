@@ -12,12 +12,12 @@ import {
   world,
 } from './kit'
 
-test('with nothing happened, eight rows, all idle, in desk order', async ($, on) => {
+test('with nothing happened, seven rows, all idle, in desk order', async ($, on) => {
   world(on)
 
   for (const surface of SURFACES) {
     const rows = await rowsOn($, surface)
-    expect(rows).toHaveLength(8)
+    expect(rows).toHaveLength(7)
     expect(rows).toEqual([
       'manager: idle',
       'test-runner: idle',
@@ -26,7 +26,6 @@ test('with nothing happened, eight rows, all idle, in desk order', async ($, on)
       'architect: idle',
       'reviewer: idle',
       'guest: idle',
-      'advisor: idle',
     ])
   }
 })
@@ -40,9 +39,9 @@ test('a spawned crew:test-runner works, on every surface', async ($, on) => {
 })
 
 // Each crew name reaches its own desk, with the prefix or without it. The
-// manager, guest and advisor desks have no agent type of their own.
+// manager and guest desks have no agent type of their own.
 for (const [slot, label] of DESKS.filter(
-  ([slot]) => slot !== 'manager' && slot !== 'guest' && slot !== 'advisor',
+  ([slot]) => slot !== 'manager' && slot !== 'guest',
 )) {
   for (const type of [`crew:${slot}`, slot]) {
     test(`${type} takes the ${label} desk`, async ($, on) => {
@@ -188,6 +187,5 @@ test('a spawn of crew:architecture-planner gives the row architect: working', as
     'architect: working',
     'reviewer: idle',
     'guest: idle',
-    'advisor: idle',
   ])
 })

@@ -15,7 +15,7 @@ import {
 } from './kit'
 
 // Spec, S5 buttons: each drawn desk's label is a Button keyed "view-<slot>",
-// hotkey "0" for the manager and "1" to "7" for the other desks in slot order,
+// hotkey "0" for the manager and "1" to "6" for the other desks in slot order,
 // children the label alone (R1: the plain Button draws "<hotkey>: <label>"). A press shows the desk's last agent in the main
 // view, the main conversation for the manager or a desk with no last agent; a
 // refusal or a throw is one toast and never a thrown hook.
@@ -35,7 +35,7 @@ const TYPES = [
   'Explore',
 ]
 
-// 54 by 53 draws all eight desks: the advisor beside the guest.
+// 54 by 53 draws all seven desks.
 const press = async ($: any, key: string, bodyColumns = 54, bodyRows = 53) => {
   const ui = await mountPane($, 'terminal', bodyColumns, 'dock', bodyRows)
   expect(await ui.find({ type: 'Button', key })).toBeDefined()
@@ -45,15 +45,15 @@ const press = async ($: any, key: string, bodyColumns = 54, bodyRows = 53) => {
   return result
 }
 
-test('a 130 by 13 pane draws a Button for the manager to the reviewer and the advisor in the idle guest seat: key view-<slot>, hotkeys 0 to 5 then 7, text the label alone', async ($, on) => {
+test('a 130 by 13 pane draws the seven desks in one line, a Button each: key view-<slot>, hotkeys 0 to 6, text the label alone', async ($, on) => {
   world(on)
 
   const ui = await mountPane($, 'terminal', 130, 'dock', 13)
   const found = await buttonsOf(ui)
   await ui.unmount()
 
-  expect(found.map(buttonKey)).toEqual([...SLOTS.slice(0, 6), 'advisor'].map(slot => `view-${slot}`))
-  expect(found.map((one: any) => one.props.hotkey)).toEqual([...HOTKEYS.slice(0, 6), '7'])
+  expect(found.map(buttonKey)).toEqual(SLOTS.map(slot => `view-${slot}`))
+  expect(found.map((one: any) => one.props.hotkey)).toEqual(['0', '1', '2', '3', '4', '5', '6'])
   expect(found.map(buttonText)).toEqual([
     'manager',
     'test-runner',
@@ -61,11 +61,11 @@ test('a 130 by 13 pane draws a Button for the manager to the reviewer and the ad
     'debugger',
     'architect',
     'reviewer',
-    'advisor',
+    'guest',
   ])
 })
 
-test('a 54 by 40 pane draws one Button per desk: key view-<slot>, hotkey 0 to 7 in slot order, text the label alone', async ($, on) => {
+test('a 54 by 40 pane draws one Button per desk: key view-<slot>, hotkey 0 to 6 in slot order, text the label alone', async ($, on) => {
   world(on)
 
   const ui = await mountPane($, 'terminal', 54, 'dock', 40)
@@ -75,7 +75,7 @@ test('a 54 by 40 pane draws one Button per desk: key view-<slot>, hotkey 0 to 7 
   expect(found.map(buttonKey)).toEqual(SLOTS.map(slot => `view-${slot}`))
   expect(found.map((one: any) => one.props.hotkey)).toEqual(HOTKEYS)
   expect(found.map(buttonText)).toEqual(SLOTS.map(buttonLabel))
-  expect(found.map(buttonText).slice(6)).toEqual(['guest', 'advisor'])
+  expect(found.map(buttonText).slice(6)).toEqual(['guest'])
 })
 
 test('the label is no longer a plain Text of the desk', async ($, on) => {
@@ -124,7 +124,7 @@ test('a desk keeps its hotkey when the short mode draws the active desks first',
 })
 
 for (const [at, slot] of SLOTS.entries()) {
-  if (at === 0 || slot === 'advisor') continue
+  if (at === 0) continue
   test(`pressing view-${slot} puts the last agent of that desk in the main view`, async ($, on) => {
     const { views, toasts } = world(on)
     for (const type of TYPES.slice(1)) await spawn($, type!)

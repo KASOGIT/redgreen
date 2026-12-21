@@ -157,7 +157,7 @@ test('composeDesk packs 16 by 8 cells of three numbers, as the cell rule says', 
   }
 })
 
-test('a working desk animates through four frames and an idle one stands still, the consulting advisor included', () => {
+test('a working desk animates through four frames and an idle one stands still', () => {
   for (const slot of SLOTS) {
     for (const [a, b] of [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] as const) {
       expect(composeDesk(slot, 'working', a)).not.toEqual(

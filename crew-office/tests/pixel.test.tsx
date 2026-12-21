@@ -32,7 +32,7 @@ const agent = (id: string, type: string, status: string) => ({
   status,
 })
 
-test('a wide terminal draws eight rasters, in desk order with the advisor in the free cell beside the guest, 16 by 8', async ($, on) => {
+test('a wide terminal draws seven rasters, in desk order, 16 by 8', async ($, on) => {
   world(on)
 
   const ui = await mountPane($, 'terminal', 54)
@@ -60,7 +60,7 @@ test('a narrower wide terminal still draws rasters, as many desks as its 40 rows
   }
 })
 
-test('each drawn desk shows its label, then its short status, under its raster, the advisor last', async ($, on) => {
+test('each drawn desk shows its label, then its short status, under its raster', async ($, on) => {
   world(on)
 
   const ui = await mountPane($, 'terminal', 54)
@@ -98,7 +98,6 @@ test('the short status is working, a tool, x<N>, x<N> and a tool, done or failed
     'architect', 'error',
     'reviewer', '1 · done 0s',
     'guest', 'x2 Edit',
-    'advisor', 'idle',
   ])
 })
 
@@ -140,7 +139,6 @@ for (const [name, surface, bodyColumns, placement] of [
       'architect: idle',
       'reviewer: idle',
       'guest: idle',
-      'advisor: idle',
     ])
     expect(found).toHaveLength(0)
   })
@@ -167,8 +165,8 @@ test('each raster carries the cells of the look its desk is in', async ($, on) =
   expect(cells['desk-test-runner']).toBe(cellsOf('test-runner', 'working', 1))
   expect(cells['desk-architecture-planner']).toBe(cellsOf('architecture-planner', 'done', 0))
   expect(cells['desk-code-reviewer']).toBe(cellsOf('code-reviewer', 'failed', 0))
-  expect(cells['desk-advisor']).toBe(cellsOf('advisor', 'idle', 0))
-  expect(cells['desk-advisor']).toHaveLength(2048)
+  expect(cells['desk-guest']).toBe(cellsOf('guest', 'idle', 0))
+  expect(cells['desk-guest']).toHaveLength(2048)
 })
 
 // Animation, driven by the clock (500 ms period) and ui.blit.
@@ -385,7 +383,6 @@ test('a listed finished agent does not end its desk while another agent of it ru
     'architect: 1 · working',
     'reviewer: idle',
     'guest: idle',
-    'advisor: idle',
   ])
 })
 
@@ -398,6 +395,6 @@ test('the manager desk shows the working look during its own turn',async ($, on)
   const found = await rasters(ui)
   await ui.unmount()
 
-  expect(found).toHaveLength(8)
+  expect(found).toHaveLength(7)
   expect(found[0].props.cells).toBe(cellsOf('manager', 'working', 0))
 })

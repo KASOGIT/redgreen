@@ -1,6 +1,6 @@
-import { ADVISED, PALETTE, SPRITES, STAMPS } from './sprites'
+import { PALETTE, SPRITES, STAMPS } from './sprites'
 
-export type Look = 'idle' | 'working' | 'done' | 'failed' | 'waiting' | 'advised'
+export type Look = 'idle' | 'working' | 'done' | 'failed' | 'waiting'
 
 const DEFAULT = 0x01000000
 const SIZE = 16
@@ -80,12 +80,7 @@ const pixel = (
   y: number,
 ): number | undefined => {
   const sprite = SPRITES[slot]!
-  const art =
-    look === 'advised'
-      ? ADVISED[frame % 2]!
-      : look === 'working'
-        ? sprite[`work${frame}`]
-        : sprite.idle
+  const art = look === 'working' ? sprite[`work${frame}`] : sprite.idle
   if (look === 'done' || look === 'failed') {
     const mark = x >= 11 && y <= 4 ? STAMPS[look][y]?.[x - 11] : undefined
     if (mark !== undefined && mark !== '.') return PALETTE[mark]

@@ -439,7 +439,6 @@ test('a stored desk with no count shows its status with no prefix and no undefin
     'architect', 'idle',
     'reviewer', 'idle',
     'guest', 'idle',
-    'advisor', 'idle',
   ])
 })
 

@@ -13,16 +13,14 @@ export const DESKS: ReadonlyArray<readonly [slot: string, label: string]> = [
   ['architecture-planner', 'architect'],
   ['code-reviewer', 'reviewer'],
   ['guest', 'guest'],
-  ['advisor', 'advisor'],
 ]
 
 export type Reason = 'answer' | 'error' | 'refusal' | 'aborted'
 
 export const MAIN = 'main'
 export const MARK_MS = 5000
-export const ADVISE_MS = 5000
 
-const CREW = DESKS.slice(1, -2).map(([slot]) => slot)
+const CREW = DESKS.slice(1, -1).map(([slot]) => slot)
 
 export const emptyOffice: Office = { desks: {}, deskOf: {} }
 
@@ -357,7 +355,7 @@ export const noteEffort = (
 }
 
 export const resetCounts = (office: Office): Office => {
-  const { usage: _usage, feed: _feed, agents: _agents, advisor: _advisor, consulting: _consulting, ...rest } = office
+  const { usage: _usage, feed: _feed, agents: _agents, ...rest } = office
 
   return {
     ...rest,
@@ -382,37 +380,7 @@ export const lookOf = (desk: DeskState | undefined, now: number): Look => {
 export const frameOf = (ticks: number, slot: string): 0 | 1 | 2 | 3 =>
   ((ticks + DESKS.findIndex(([one]) => one === slot)) % 4) as 0 | 1 | 2 | 3
 
-export const isAdvised = (office: Office, slot: string, now: number): boolean =>
-  slot === 'manager' && (office.advisor?.until ?? 0) > now
-
-export const noteAdvice = (office: Office, until: number, model?: string): Office => ({
-  ...office,
-  advisor: { until, ...(model === undefined ? {} : { model: clean(model) }) },
-})
-
-export const countAdvice = (office: Office, uses: number): Office =>
-  withDesk(office, 'advisor', {
-    ...deskIn(office, 'advisor'),
-    count: (deskIn(office, 'advisor').count ?? 0) + uses,
-  })
-
-export const noteConsulting = (office: Office, isOn: boolean): Office => {
-  if ((office.consulting === true) === isOn) return office
-  const { consulting: _, ...rest } = office
-
-  return isOn ? { ...rest, consulting: true } : rest
-}
-
-export const expireAdvice = (office: Office, until: number): Office => {
-  if (office.advisor?.until !== until) return office
-  const { advisor: _, ...rest } = office
-
-  return rest
-}
-
 export const sceneOf = (office: Office, slot: string, now: number): Look => {
-  if (isAdvised(office, slot, now)) return 'advised'
-  if (slot === 'advisor' && office.consulting === true) return 'working'
   const desk = office.desks[slot]
   const look = lookOf(desk, now)
 
@@ -445,14 +413,6 @@ export const deskStatus = (
   width: number,
 ): string => {
   const desk = office.desks[slot]
-  if (isAdvised(office, slot, now)) {
-    const model = office.advisor?.model
-
-    return cut(model === undefined ? 'advised' : `advised by ${shortModel(model)}`, width)
-  }
-  if (slot === 'advisor' && office.consulting === true) {
-    return cut(counted(desk, 'consulting'), width)
-  }
   const look = lookOf(desk, now)
   if (desk === undefined || look === 'idle') return cut(counted(desk, 'idle'), width)
   if (look === 'done') {
@@ -468,7 +428,7 @@ export const deskStatus = (
 
 const crewCounts = (office: Office): { working: number; done: number } => {
   const desks = Object.entries(office.desks).filter(
-    ([slot]) => slot !== 'manager' && slot !== 'advisor' && DESKS.some(([one]) => one === slot),
+    ([slot]) => slot !== 'manager' && DESKS.some(([one]) => one === slot),
   )
 
   return {
@@ -573,36 +533,9 @@ export type Drawing = {
 const rankOf = (office: Office, slot: string, now: number): number => {
   const desk = office.desks[slot]
   const look = lookOf(desk, now)
-  if (isAdvised(office, slot, now)) return 0
   if (look === 'working') return isWaiting(office, desk!) ? 1 : 0
 
   return look === 'idle' ? 3 : 2
-}
-
-const SEVEN = DESKS.map(([slot]) => slot).filter(slot => slot !== 'advisor')
-
-const seatAdvisor = (
-  lines: string[][],
-  columns: number,
-  left: number,
-  scale: 1 | 2,
-  isGuestIdle: boolean,
-): { lines: string[][]; seat: 'drawn' | 'swapped' | 'listed' } => {
-  const last = lines[lines.length - 1]
-  if (lines.flat().length === SEVEN.length && last !== undefined) {
-    if (last.length < columns) {
-      return { lines: [...lines.slice(0, -1), [...last, 'advisor']], seat: 'drawn' }
-    }
-    if (left >= 8 * scale + 2) return { lines: [...lines, ['advisor']], seat: 'drawn' }
-  }
-  if (isGuestIdle && lines.flat().includes('guest')) {
-    return {
-      lines: lines.map(line => line.map(slot => (slot === 'guest' ? 'advisor' : slot))),
-      seat: 'swapped',
-    }
-  }
-
-  return { lines, seat: 'listed' }
 }
 
 export const arrange = (
@@ -612,40 +545,22 @@ export const arrange = (
   bodyRows: number,
 ): Drawing => {
   const { columns, scale } = layout(bodyColumns, bodyRows)
-  const advisor = office.desks.advisor?.count ?? 0
-  const advisorEntry = [
-    'advisor',
-    ...(advisor >= 1 ? [advisor] : []),
-    ...(office.consulting === true ? ['consulting'] : []),
-  ].join(' ')
-  const isGuestIdle = rankOf(office, 'guest', now) === 3
+  const slots = DESKS.map(([slot]) => slot)
   const tall = tallPlan(columns, scale, bodyRows)
   if (tall !== undefined) {
-    const seven = []
-    for (let from = 0; from < SEVEN.length; from += columns) {
-      seven.push(SEVEN.slice(from, from + columns))
+    const lines = []
+    for (let from = 0; from < slots.length; from += columns) {
+      lines.push(slots.slice(from, from + columns))
     }
-    const left =
-      bodyRows -
-      (1 + seven.length * (8 * scale + 4) + (tall.tasks === 2 ? seven.length : 0))
-    const { lines, seat } = seatAdvisor(seven, columns, left, scale, isGuestIdle)
-    const entry = seat === 'swapped' ? 'guest' : advisorEntry
 
-    return {
-      scale,
-      ...tall,
-      lines,
-      info: new Set(SEVEN),
-      ...(seat === 'drawn' || left < 1 ? {} : { roster: cut(entry, bodyColumns) }),
-    }
+    return { scale, ...tall, lines, info: new Set(slots) }
   }
 
-  const ranks = new Map(SEVEN.map(slot => [slot, rankOf(office, slot, now)]))
-  const ordered = [...SEVEN].sort((a, b) => ranks.get(a)! - ranks.get(b)!)
-  const rows: string[][] = []
+  const ranks = new Map(slots.map(slot => [slot, rankOf(office, slot, now)]))
+  const ordered = [...slots].sort((a, b) => ranks.get(a)! - ranks.get(b)!)
+  const lines: string[][] = []
   const info = new Set<string>()
   let from = 0
-  let used = 0
   for (const { count, isInfo } of shortRows(
     ordered.map(slot => ranks.get(slot)! < 3),
     columns,
@@ -653,18 +568,13 @@ export const arrange = (
   )) {
     const line = ordered.slice(from, from + count)
     from += count
-    rows.push(line)
-    used += isInfo ? 12 : 10
+    lines.push(line)
     if (isInfo) line.filter(slot => ranks.get(slot)! < 3).forEach(slot => info.add(slot))
   }
-  const { lines, seat } = seatAdvisor(rows, columns, bodyRows - 2 - used, scale, isGuestIdle)
-  const rest = ordered.slice(from)
-  const entries = rest.map(slot => labelOf(slot) + (ranks.get(slot)! < 3 ? '*' : ''))
-  if (seat === 'listed') {
-    entries.splice(rest.filter(slot => ranks.get(slot)! < 3).length, 0, advisorEntry)
-  }
-  if (seat === 'swapped') entries.push('guest')
-  const roster = entries.join('  ')
+  const roster = ordered
+    .slice(from)
+    .map(slot => labelOf(slot) + (ranks.get(slot)! < 3 ? '*' : ''))
+    .join('  ')
 
   return {
     scale,
