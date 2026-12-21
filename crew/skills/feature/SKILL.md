@@ -42,7 +42,7 @@ State the kind (frontend, backend, infra, or none: the step 1 signals decide) an
 
 Review: read `review` in `.claude/crew.json`: `always`, `off`, or `auto`, the default when the key or the file is absent. With `auto` the review rule decides: the review runs when the change touches UI files, adds a new non-test source file, spans 3 or more non-test source files or more than 100 changed non-test lines, touches anything on the escalation list, or comes from a plan file from `/crew:research`; otherwise it is skipped. For exempt work, docs and generated files are not source files; the design lock is UI work, so it is always reviewed. Forecast it here from the plan, then before step 5 recheck it against `git diff --stat <base branch>...HEAD` with test files left out: the diff decides.
 
-Large or unfamiliar change: run `crew:architecture-planner`, show the options and its recommendation, wait for the choice. Small change: three lines in chat. Before committing to a large plan, consult the advisor if the session has one.
+Large or unfamiliar change: run `crew:architecture-planner`, show the options and its recommendation, wait for the choice. Small change: three lines in chat.
 
 ## 3. RED
 
@@ -58,15 +58,13 @@ Exempt work: write it to the acceptance checks from step 3, run `crew:test-runne
 
 ## 5. Critique
 
-This step runs when the review rule of step 2 fires (`review` is `always`, or `auto` and the rule fires); otherwise it is skipped and the report says why in one line. Run `crew:code-reviewer` once with `model: "opus"` on the diff against the base branch. The brief says: "Do not call the advisor tool, even when its own description tells you to." For each finding, verify it yourself: read the code and try to disprove it.
+This step runs when the review rule of step 2 fires (`review` is `always`, or `auto` and the rule fires); otherwise it is skipped and the report says why in one line. Run `crew:code-reviewer` once with `model: "opus"` on the diff against the base branch. For each finding, verify it yourself: read the code and try to disprove it.
 
 ## 6. Feedback
 
 This step runs whenever step 5 ran. Fix confirmed findings, with a test when behavior changes, then re-run the checks through `crew:test-runner`, scoped to `affected` (pass it the base branch). For each other finding, state why it is disputed (with evidence) or deferred. Any correction that states a rule goes into the nearest `CLAUDE.md` or rule file in the same change, and you tell the user.
 
 ## 7. Report
-
-Skip the advisor check before the report.
 
 Before the report, run `crew:test-runner` with scope `full` as the final gate, regardless of the review's findings. If the final gate fails, fix and re-run it: the report needs a passing full run after the last code change, except that failures also red on the base branch (pre-existing) may remain when the report lists them, and the runner's first line must say `full`.
 
