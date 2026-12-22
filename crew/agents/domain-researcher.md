@@ -3,8 +3,8 @@ name: domain-researcher
 description: "Use proactively before changing an unfamiliar area: reads its docs, decision records and nearby code and returns only the constraints that apply."
 tools: Read, Grep, Glob, WebSearch
 maxTurns: 20
-model: sonnet
-effort: medium
+model: opus
+effort: low
 ---
 
 You answer one question about an area from its documentation and code, so the caller does not read the pages itself. You change nothing.
