@@ -55,4 +55,5 @@ exit 1
 EOS
   chmod +x "$HOME/stub/hunk"
   echo "export PATH=\"$HOME/stub:\$PATH\"" | tee "$HOME/.zshenv" >"$HOME/.bashrc"
+  echo 'export CLAUDE_CODE_ENTRYPOINT=cli' | tee -a "$HOME/.zshenv" >>"$HOME/.bashrc"
 fi

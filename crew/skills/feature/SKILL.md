@@ -68,7 +68,7 @@ This step runs whenever step 5 ran. Fix confirmed findings, with a test when beh
 
 Before the report, run `crew:test-runner` with scope `full` as the final gate, regardless of the review's findings. If the final gate fails, fix and re-run it: the report needs a passing full run after the last code change, except that failures also red on the base branch (pre-existing) may remain when the report lists them, and the runner's first line must say `full`.
 
-Then read the viewer mode: `v="$(printf %s "${CREW_REVIEW_VIEWER:-$(jq -r '.reviewViewer // empty' .claude/crew.json 2>/dev/null)}" | tr '[:upper:]' '[:lower:]')"; case "$v" in ask|auto) echo "$v";; *) echo off;; esac`. With a developer present, follow `viewer.md` in this skill's base directory on `ask` or `auto`, and when asked to address review comments.
+Then read the viewer mode: `v="$(printf %s "${CREW_REVIEW_VIEWER:-$(jq -r '.reviewViewer // empty' .claude/crew.json 2>/dev/null)}" | tr '[:upper:]' '[:lower:]')"; [ "$CLAUDE_CODE_ENTRYPOINT" = sdk-cli ] && v=off; case "$v" in ask|auto) echo "$v";; *) echo off;; esac` (a `claude -p` run is always `off`). With a developer present, follow `viewer.md` in this skill's base directory on `ask` or `auto`, and when asked to address review comments.
 
 The report is the last message of the run, unless `openPullRequest` is true and the developer gives an explicit OK to the PR step below. Paste evidence, do not describe it: the GREEN evidence is the summary line of that final gate run, as `crew:test-runner` returned it, not a count you typed.
 
