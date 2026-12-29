@@ -39,6 +39,8 @@ Two opt-in booleans steer the `feature` workflow, both off by default: `confirmR
 
 A fourth key, `reviewViewer`, opens the finished diff in the browser so the developer reviews it before the PR. `auto` starts the review and puts its URL in the report, `ask` ends the report with the question, `off` (the default) does neither. It needs [Hunk](https://github.com/modem-dev/hunk) with `--web`, and a developer in the session: a `claude -p` run never opens it. Comments left on the page are read back when the developer asks to address them. The `CREW_REVIEW_VIEWER` environment variable wins over the key, so one developer can turn it on without changing a shared repo.
 
+The `feature`, `debug`, `research` and `review` skills adapt what they ask and report to who is reading. `CREW_AUDIENCE` set to `product` or `developer` decides; without it the skill picks `product` only when the person says they do not code or have another role, else `developer`, and says in one line which one it picked. A product person confirms examples instead of a technical spec, is never asked a technical question (it goes to a developer in the PR body), always gets the independent review, and ends with a draft PR after their yes. The gates are the same for both. It is an environment variable only, because it describes a person, not a repo.
+
 ## Teach the crew your project
 
 The plugin holds no project facts. Each workflow reads them from files the repo owns, so the crew gets sharper as the project writes down what it knows. Updates never write any of these files.
