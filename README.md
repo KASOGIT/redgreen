@@ -2,6 +2,63 @@
 
 `crew` is a spec-first, test-first workflow for Claude Code. Everything here is generic: it reads commands, folders and conventions from the repository's own `CLAUDE.md`.
 
+If you do not code, start with the next section. If you do, go to [Install](#install).
+
+## Getting started if you do not code
+
+You describe what a user should see. The crew writes the change, checks it and prepares it for a developer. You never approve code. The crew never puts a change into the product itself: a developer does that.
+
+### 1. Install it from the app
+
+You need the [Claude desktop app](https://claude.com/download), or [claude.ai/code](https://claude.ai/code) in a browser, with a paid Claude plan. Ask a developer on the project one question first: "Is the crew set up in our repository, and up to date?" (The repository is the project's code on GitHub.)
+
+- **Yes**: there is nothing to install. An older copy may not know how to talk to someone who does not code: ask for an update if they are not sure.
+- **No**: the best fix is for them to set it up once for everyone (`/crew:adopt`, see "How a repo gets it" below). To start without waiting, add it to your own account; it then works in cloud sessions:
+  1. Open [claude.ai/customize/plugins](https://claude.ai/customize/plugins) and select **Add**, then **Add marketplace**.
+  2. Enter `KASOGIT/redgreen`, the public list that contains the crew.
+  3. Select `crew` in the list, then **Add**.
+
+  On a Team or Enterprise plan, an owner of your Claude organization may have to allow this.
+
+Then open a session:
+
+1. In the app, click the **Code** tab. In a browser, open [claude.ai/code](https://claude.ai/code).
+2. Under the message box, choose **Cloud** (in a browser it is always cloud), then your project's repository. The first time, Claude asks you to connect GitHub: your account needs access to the repository, and an administrator may have to approve it. If a form asks you to create a cloud environment, keep its values and confirm.
+3. Open the **+** menu of the message box, select **Permission mode**, then **Auto**, or **Accept edits** if Auto is not offered. In a cloud session, both let the crew work without asking you to approve most technical commands.
+
+**Cloud** needs nothing on your computer. Choose **Local** when you want to run the product on your own machine, and ask a developer to prepare that machine first. There, **Accept edits** still asks you before most commands, so prefer **Auto**.
+
+### 2. Make your first request
+
+Pick something small that a user can see. Type `/` and select `feature` (it shows as `crew:feature` when it comes from your account), then say who you are and what you want:
+
+```
+/feature I'm a product manager, I don't code. When a customer searches for an
+order that does not exist, the page stays blank. I want a message that says
+no order was found, with a link back to the list.
+```
+
+Say that you do not code: that is how the crew knows to speak plainly and to leave technical questions to a developer. For something that is broken, use `debug` in the same way, with what you did, what you saw and what you expected.
+
+### 3. What the crew will ask you
+
+1. **"Is that right?"** Before it writes anything, it lists 3 to 6 examples of the form "When I do this, I see that". Read them closely: they decide what gets built. Correct any that is wrong or missing, then say yes. Some projects ask you to confirm them a second time. You can ignore the line about `CREW_AUDIENCE`: it is a setting for developers.
+2. **Questions about what a user sees**, such as a wording, an order or a look. These are yours to answer.
+3. **"Shall I open a draft pull request so a developer can look at it?"** This comes at the end, after a short report: what changed, how to try it, what is not done, and who must look at it. A pull request is the page where developers review a change before it goes in.
+
+It should never ask you to make a technical choice. If it does, answer "I don't know, leave that to a developer".
+
+### 4. Who approves
+
+| Decision | Who |
+|---|---|
+| What a user should see | You |
+| Opening the draft pull request | You |
+| Technical questions, written in the pull request | A developer |
+| Accepting the change into the product | A developer |
+
+The crew never accepts its own work into the product. Send the link of the draft to a developer. In a cloud session the crew may not be able to open the draft, even after your yes. It then gives you a short text to forward to a developer instead. If it says that a developer must set the repository up first, forward that too: it stops there on purpose, because it has no way to check its work.
+
 ## Install
 
 ```
