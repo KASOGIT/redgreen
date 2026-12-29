@@ -14,7 +14,7 @@ import {
   taskText,
 } from './model'
 import type { Drawing } from './model'
-import { composeDesk, encodeCells } from './scene'
+import { composeDesk, deskSvg, encodeCells } from './scene'
 
 export const rows = (
   { Box, Text }: ElementTable,
@@ -101,3 +101,54 @@ export const pixels = (
     </Box>
   )
 }
+
+const CARD_COLUMNS = 20
+const SVG_PX = 96
+
+// The desktop app and VS Code: the app cuts each text at the card's width, so
+// the texts are asked for whole.
+export const cards = (
+  { Box, Button, Svg, Text }: ElementTable<'desktop' | 'vscode'>,
+  office: Office,
+  now: number,
+) => (
+  <Box flexDirection="column" rowGap={1}>
+    <Box key="header">
+      <Text>{headerText(office, Infinity)}</Text>
+    </Box>
+    <Box flexDirection="row" flexWrap="wrap" columnGap={2} rowGap={1}>
+      {DESKS.map(([slot, label]) => {
+        const look = sceneOf(office, slot, now)
+        const isActive = look === 'working' || look === 'waiting'
+
+        return (
+          <Box flexDirection="column" width={CARD_COLUMNS}>
+            <Svg
+              source={deskSvg(slot, look, frameOf(0, slot))}
+              alt={`${label}: ${look}`}
+              width={SVG_PX}
+              height={SVG_PX}
+              isInteractive={look === 'working'}
+            />
+            <Button key={`view-${slot}`} hotkey={hotkeyOf(slot)} plain onPress={noPress}>
+              {label}
+            </Button>
+            <Box key={`status-${slot}`}>
+              <Text wrap="truncate-end">{deskStatus(office, slot, now, Infinity)}</Text>
+            </Box>
+            {isActive ? (
+              <Box key={`meter-${slot}`}>
+                <Text wrap="truncate-end">{meterText(office, slot, now, Infinity)}</Text>
+              </Box>
+            ) : null}
+            {isActive ? (
+              <Box key={`task-${slot}`}>
+                <Text wrap="truncate-end">{taskText(office, slot, now, Infinity, 1)[0]}</Text>
+              </Box>
+            ) : null}
+          </Box>
+        )
+      })}
+    </Box>
+  </Box>
+)

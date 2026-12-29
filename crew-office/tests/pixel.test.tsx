@@ -116,8 +116,6 @@ test('the short status is cut to the 16 character desk width, with an ellipsis',
 })
 
 for (const [name, surface, bodyColumns, placement] of [
-  ['a desktop pane', 'desktop', 54, 'dock'],
-  ['a vscode pane', 'vscode', 54, 'dock'],
   ['a mobile pane', 'mobile', 54, 'dock'],
   ['a terminal narrower than 18 columns', 'terminal', 17, 'dock'],
   ['a terminal widget', 'terminal', 54, 'widget'],
@@ -202,6 +200,26 @@ test('one working desk (slot 1) blits two frames in a second, frame 2 then 3 by 
     cells: cellsOf('test-runner', 'working', 3),
   })
 })
+
+// One session can draw the pane on a terminal and in an app at the same time.
+for (const surface of ['desktop', 'vscode', 'mobile'] as const) {
+  test(`a pane drawn on ${surface} as well leaves the terminal's desks animated`, async ($, on) => {
+    const { blits, clock } = world(on)
+    await spawn($, 'crew:test-runner')
+    const terminal = await mountPane($, 'terminal', 54)
+    const other = await mountPane($, surface, 54)
+
+    await clock.advance(1500)
+    await other.unmount()
+    await terminal.unmount()
+
+    expect(blits.map(one => one.key)).toEqual([
+      'desk-test-runner',
+      'desk-test-runner',
+      'desk-test-runner',
+    ])
+  })
+}
 
 test('two working desks blit one raster each per tick', async ($, on) => {
   const { blits, clock } = world(on)

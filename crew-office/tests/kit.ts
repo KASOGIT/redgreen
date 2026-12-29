@@ -11,6 +11,12 @@ import { PALETTE, SPRITES, STAMPS } from '../hooks/sprites'
 
 export const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
 
+// The surfaces that can show the text list: mobile, and a terminal too narrow
+// for the desks. The desktop app and VS Code draw cards.
+export const LIST_SURFACES = ['terminal', 'mobile'] as const
+
+export const CARD_SURFACES = ['desktop', 'vscode'] as const
+
 // Spec: the seven desks in display order, as slot id and label.
 export const DESKS: ReadonlyArray<readonly [slot: string, label: string]> = [
   ['manager', 'manager'],
@@ -546,9 +552,8 @@ export const buttonText = (one: any): string => one.text || one.props?.label || 
 export const buttonLabel = (slot: string): string =>
   DESKS.find(([name]) => name === slot)![1]
 
-// The text list shows on every surface but a wide terminal: a terminal narrower
-// than 18 columns stands for it here.
-export const rowsOn = async ($: any, surface: (typeof SURFACES)[number]) => {
+// The text list shows on mobile and on a terminal narrower than 18 columns.
+export const rowsOn = async ($: any, surface: (typeof LIST_SURFACES)[number]) => {
   const ui = await mountPane($, surface, surface === 'terminal' ? 17 : 54)
   const found = await ui.findAll({ type: 'Text' })
   await ui.unmount()
@@ -556,12 +561,12 @@ export const rowsOn = async ($: any, surface: (typeof SURFACES)[number]) => {
   return found.map((one: any) => one.text as string)
 }
 
-// The pane draws the same seven rows on every surface.
+// The text list draws the same seven rows wherever it shows.
 export const expectRows = async (
   $: any,
   status: Record<string, string> = {},
 ) => {
-  for (const surface of SURFACES) {
+  for (const surface of LIST_SURFACES) {
     expect(await rowsOn($, surface)).toEqual(expectedRows(status))
   }
 }
@@ -570,12 +575,12 @@ export const expectRows = async (
 // of colours or undefined, then cells from it. Scale 1 packs two pixel rows
 // per terminal row (16 by 8 cells); scale 2 shows pixel (floor(X / 2), Y) in
 // both halves of cell (X, Y) (32 by 16 cells).
-type Look = 'idle' | 'working' | 'done' | 'failed' | 'waiting'
+export type Look = 'idle' | 'working' | 'done' | 'failed' | 'waiting'
 
 // T2: a working desk is its plain working frame whatever the tool. A waiting
 // desk is the undimmed idle art with no stamp, as the done and failed desks
 // are (those two carry their corner stamp at x 11..15, y 0..4).
-const spritePixels = (
+export const spritePixels = (
   slot: string,
   look: Look,
   frame: 0 | 1 | 2 | 3,
@@ -645,4 +650,117 @@ export const firstDifference = (got: number[], want: number[]): number => {
   for (let i = 0; i < length; i += 1) if (got[i] !== want[i]) return i
 
   return -1
+}
+
+// Reads a drawing back into what it paints, whatever way its paths are cut:
+// each path is filled by the even-odd rule at the centre of every pixel of a 16
+// by 16 grid, later paths over earlier ones.
+type Grid = Array<Array<number | undefined>>
+
+const outlines = (d: string): Array<Array<[number, number]>> => {
+  const all: Array<Array<[number, number]>> = []
+  let x = 0
+  let y = 0
+  for (const [, command, args] of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
+    const [one = 0, two = 0] = (args!.match(/-?[\d.]+/g) ?? []).map(Number)
+    if (command === 'M') [x, y] = [one, two]
+    else if (command === 'm') [x, y] = [x + one, y + two]
+    else if (command === 'h') x += one
+    else if (command === 'H') x = one
+    else if (command === 'v') y += one
+    else if (command === 'V') y = one
+    else if (command === 'z' || command === 'Z') {
+      ;[x, y] = all[all.length - 1]![0]!
+      continue
+    } else throw new Error(`a path command the test cannot read: ${command}`)
+    if (command === 'M' || command === 'm') all.push([])
+    all[all.length - 1]!.push([x, y])
+  }
+
+  return all
+}
+
+const isInside = (shape: Array<[number, number]>, x: number, y: number): boolean =>
+  shape.reduce((isIn, [x1, y1], at) => {
+    const [x2, y2] = shape[(at + 1) % shape.length]!
+
+    return y1 > y !== y2 > y && x < x1 + ((x2 - x1) * (y - y1)) / (y2 - y1) ? !isIn : isIn
+  }, false)
+
+const painted = (markup: string): Grid => {
+  const grid: Grid = Array.from({ length: 16 }, () => Array(16).fill(undefined))
+  for (const [tag] of markup.matchAll(/<path [^>]*>/g)) {
+    const colour = parseInt(/ fill="#([0-9a-f]{6})"/.exec(tag)![1]!, 16)
+    // Each shape is tried on the pixels of its own bounds only: on all 256 of them
+    // a test nears its 5 s limit when the machine is busy.
+    const filled = new Set<number>()
+    for (const shape of outlines(/ d="([^"]*)"/.exec(tag)![1]!)) {
+      const xs = shape.map(([x]) => x)
+      const ys = shape.map(([, y]) => y)
+      for (let y = Math.max(0, Math.floor(Math.min(...ys))); y < Math.min(16, Math.max(...ys)); y += 1) {
+        for (let x = Math.max(0, Math.floor(Math.min(...xs))); x < Math.min(16, Math.max(...xs)); x += 1) {
+          if (!isInside(shape, x + 0.5, y + 0.5)) continue
+          const at = y * 16 + x
+          if (!filled.delete(at)) filled.add(at)
+        }
+      }
+    }
+    for (const at of filled) grid[Math.floor(at / 16)]![at % 16] = colour
+  }
+
+  return grid
+}
+
+// The frames of a drawing: one per <g>, or the whole drawing when it has none.
+// `isResting` says whether the frame shows with the animation taken out.
+export const framesOf = (
+  source: string,
+): Array<{ grid: Grid; isResting: boolean }> => {
+  const groups = [...source.matchAll(/<g( [^>]*)?>(.*?)<\/g>/gs)]
+  if (groups.length === 0) return [{ grid: painted(source), isResting: true }]
+
+  return groups.map(([, attributes = '', inside]) => ({
+    grid: painted(inside!),
+    isResting: !attributes.includes(' opacity="0"'),
+  }))
+}
+
+export const svgsOf = async (ui: any): Promise<any[]> => await ui.findAll({ type: 'Svg' })
+
+export const svgOf = async (ui: any, slot: string): Promise<any> =>
+  (await svgsOf(ui))[DESKS.findIndex(([one]) => one === slot)]
+
+// The animation delay of each frame of a working desk's drawing, in ms.
+export const delaysOf = (source: string): number[] =>
+  [...source.matchAll(/<g [^>]*animation-delay: ?(-?\d+)ms[^>]*>/g)].map(([, ms]) => Number(ms))
+
+// The loop every frame of a drawing runs, read from its own <style>: when it
+// applies, how long it lasts, and the opacity each part of it holds.
+export const loopOf = (source: string) => {
+  const css = /<style>(.*?)<\/style>/s.exec(source)?.[1] ?? ''
+  const rule = /@media ?\(([^)]*)\) ?\{ ?g ?\{animation: ?(\w+) (\d+)ms ([\w-]+) (\w+)/.exec(css)
+  const body = new RegExp(`@keyframes ${rule?.[2]} ?\\{((?:[^{}]*\\{[^{}]*\\})*)\\}`).exec(css)?.[1]
+  const opacityAt = new Map<number, number>()
+  for (const [, stops, opacity] of (body ?? '').matchAll(/([^{}]+)\{opacity: ?([\d.]+);?\}/g)) {
+    for (const stop of stops!.split(',')) opacityAt.set(parseFloat(stop), Number(opacity))
+  }
+
+  return {
+    condition: rule?.[1]?.replace(/\s/g, ''),
+    durationMs: Number(rule?.[3]),
+    timing: rule?.[4],
+    count: rule?.[5],
+    opacityAt: [...opacityAt].sort(([one], [two]) => one - two),
+  }
+}
+
+// The row that holds the cards, and the cards: the parents of the drawings.
+export const cardRowOf = async (ui: any): Promise<{ row: any; cards: any[] }> => {
+  const holds = (box: any, type: string): boolean =>
+    (box.children ?? []).some((one: any) => one?.type === type)
+  const boxes: any[] = await ui.findAll({ type: 'Box' })
+  const cards = boxes.filter(box => holds(box, 'Svg'))
+  const row = boxes.find(box => (box.children ?? []).some((one: any) => one && holds(one, 'Svg')))
+
+  return { row, cards }
 }

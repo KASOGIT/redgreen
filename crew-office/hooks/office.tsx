@@ -29,7 +29,7 @@ import {
 } from './model'
 import type { Reason } from './model'
 import { composeDesk, encodeCells } from './scene'
-import { pixels, rows } from './view'
+import { cards, pixels, rows } from './view'
 
 const PANE = 'crew-office'
 const OPEN = { id: PANE, title: 'Crew office', columns: 200 } as const
@@ -549,7 +549,12 @@ export const register: Register = on => {
       return pixels($.ui.resolve(e), state, now, drawing, bodyColumns, ticks)
     }
 
-    isPixel = false
+    // The pane can be drawn on an app as well: only the terminal's own drawing
+    // says whether its desks are there to blit.
+    if (e.surface === 'terminal') isPixel = false
+    if (e.surface === 'desktop' || e.surface === 'vscode') {
+      return cards($.ui.resolve(e), state, now)
+    }
 
     return rows($.ui.resolve(e), state, now)
   })

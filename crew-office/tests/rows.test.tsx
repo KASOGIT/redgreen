@@ -5,7 +5,7 @@ import {
   expectRows,
   expectedRows,
   rowsOn,
-  SURFACES,
+  LIST_SURFACES,
   spawn,
   startTurn,
   useTool,
@@ -15,7 +15,7 @@ import {
 test('with nothing happened, seven rows, all idle, in desk order', async ($, on) => {
   world(on)
 
-  for (const surface of SURFACES) {
+  for (const surface of LIST_SURFACES) {
     const rows = await rowsOn($, surface)
     expect(rows).toHaveLength(7)
     expect(rows).toEqual([
@@ -30,7 +30,7 @@ test('with nothing happened, seven rows, all idle, in desk order', async ($, on)
   }
 })
 
-test('a spawned crew:test-runner works, on every surface', async ($, on) => {
+test('a spawned crew:test-runner works, wherever the text list shows', async ($, on) => {
   world(on)
 
   await spawn($, 'crew:test-runner')

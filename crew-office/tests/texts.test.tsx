@@ -273,7 +273,6 @@ test('the header follows the poll: agents on crew desks, finished runs, usage an
 // The text list keeps today's rows, with no header and no status keys.
 
 for (const [name, surface, bodyColumns, placement] of [
-  ['a desktop pane', 'desktop', 54, 'dock'],
   ['a mobile pane', 'mobile', 54, 'dock'],
   ['a terminal narrower than 18 columns', 'terminal', 17, 'dock'],
   ['a terminal widget', 'terminal', 54, 'widget'],

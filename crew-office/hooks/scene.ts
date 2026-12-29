@@ -4,6 +4,9 @@ export type Look = 'idle' | 'working' | 'done' | 'failed' | 'waiting'
 
 const DEFAULT = 0x01000000
 const SIZE = 16
+const FRAMES = [0, 1, 2, 3] as const
+const FRAME_MS = 500
+const LOOP_MS = FRAMES.length * FRAME_MS
 
 const DESK_COUNT = 7
 const ROW_CAP = 10
@@ -124,4 +127,54 @@ export const encodeCells = (words: number[]): string => {
   words.forEach((word, index) => view.setUint32(index * 4, word, true))
 
   return btoa(String.fromCharCode(...new Uint8Array(view.buffer)))
+}
+
+// One path per colour, one rectangle per run of that colour in a pixel row.
+const paths = (slot: string, look: Look, frame: 0 | 1 | 2 | 3): string => {
+  const runs = new Map<number, string>()
+
+  for (let y = 0; y < SIZE; y += 1) {
+    let x = 0
+    while (x < SIZE) {
+      const colour = pixel(slot, look, frame, x, y)
+      const from = x
+      do x += 1
+      while (x < SIZE && pixel(slot, look, frame, x, y) === colour)
+      if (colour === undefined) continue
+      runs.set(colour, `${runs.get(colour) ?? ''}M${from} ${y}h${x - from}v1h${from - x}z`)
+    }
+  }
+
+  return [...runs]
+    .map(([colour, d]) => `<path fill="#${colour.toString(16).padStart(6, '0')}" d="${d}"/>`)
+    .join('')
+}
+
+// The app takes the animation out for a person who asked for reduced motion, so
+// the plain markup shows frame 0 and hides the others.
+const LOOP =
+  '<style>@media (prefers-reduced-motion:no-preference){' +
+  `g{animation:frame ${LOOP_MS}ms step-end infinite}}` +
+  `@keyframes frame{0%{opacity:1}${100 / FRAMES.length}%,100%{opacity:0}}</style>`
+
+// A desk as an SVG that animates by itself. `ahead` is how many frames a working
+// desk runs ahead of the first one, when both start together: each drawing's
+// loop starts when the app loads it. The markup depends on nothing else, so a
+// redraw does not restart the loop.
+export const deskSvg = (slot: string, look: Look, ahead: number): string => {
+  const inside =
+    look === 'working'
+      ? LOOP +
+        FRAMES.map(frame => {
+          const delay = ((frame - ahead) % FRAMES.length) * FRAME_MS
+          const style = `animation-delay:${delay > 0 ? delay - LOOP_MS : delay}ms`
+
+          return `<g${frame === 0 ? '' : ' opacity="0"'} style="${style}">${paths(slot, look, frame)}</g>`
+        }).join('')
+      : paths(slot, look, 0)
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" ` +
+    `shape-rendering="crispEdges">${inside}</svg>`
+  )
 }

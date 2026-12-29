@@ -232,11 +232,9 @@ test('a toast that throws does not throw the press either', async ($, on) => {
   expect(toasts).toHaveLength(1)
 })
 
-// The text list stays as it is: no Button on a surface that is not a wide
-// terminal pane, under 18 columns or under 12 rows.
+// The text list stays as it is: no Button on mobile, nor on a terminal that is a
+// widget, under 18 columns or under 12 rows.
 for (const [name, surface, bodyColumns, placement, bodyRows] of [
-  ['a desktop pane', 'desktop', 54, 'dock', 40],
-  ['a vscode pane', 'vscode', 54, 'dock', 40],
   ['a mobile pane', 'mobile', 54, 'dock', 40],
   ['a terminal narrower than 18 columns', 'terminal', 17, 'dock', 40],
   ['a terminal widget', 'terminal', 54, 'widget', 40],
