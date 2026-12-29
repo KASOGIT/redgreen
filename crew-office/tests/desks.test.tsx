@@ -150,7 +150,7 @@ test('a stored office with an advisor desk reads as seven lines in the text list
   world(on)
   seedOffice(on, STORED)
 
-  expect(await rowsOn($, 'mobile')).toEqual(expectedRows({ 'test-runner': '2 · idle' }))
+  expect(await rowsOn($, 'mobile')).toEqual(expectedRows({ 'test-runner': '2 runs' }))
 })
 
 for (const [name, desks, isPolling] of [

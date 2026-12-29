@@ -162,14 +162,16 @@ export const begin = (office: Office, slot: string, agentId: string): Office => 
           ...deskIn(office, previous),
           agentIds: deskIn(office, previous).agentIds.filter(id => id !== agentId),
         })
-  const { agentIds, tool, count, target, last } = deskIn(moved, slot)
+  const { agentIds, tool, count, failed, target, last, result } = deskIn(moved, slot)
   const desk: DeskState = {
     agentIds: agentIds.includes(agentId) ? agentIds : [...agentIds, agentId],
   }
   if (agentIds.length > 0 && tool !== undefined) desk.tool = tool
   if (agentIds.length > 0 && target !== undefined) desk.target = target
   if (count !== undefined) desk.count = count
+  if (failed !== undefined) desk.failed = failed
   if (last !== undefined) desk.last = last
+  if (result !== undefined) desk.result = result
 
   return {
     ...withDesk(moved, slot, desk),
@@ -222,6 +224,15 @@ export const useTool = (
   })
 }
 
+const firstLine = (text: string): string =>
+  clean(text.split(/\r\n|[\n\u0085\u2028\u2029]/)[0]!)
+
+const tasksOf = (note: Note | undefined): string[] => [
+  ...new Set([note?.label, note?.desc].filter(Boolean).map(one => firstLine(one!))),
+]
+
+// A run can end twice: the agent list may see it first, and the turn's own
+// report then corrects it. A report of an older run than the last one is dropped.
 export const finish = (
   office: Office,
   slot: string,
@@ -230,32 +241,48 @@ export const finish = (
   now: number,
   outcome?: string,
 ): Office => {
-  const { tool, agentIds, count = 0, target, last } = deskIn(office, slot)
-  const until = now + MARK_MS
+  const { tool, agentIds, count = 0, failed = 0, target, last, result } = deskIn(office, slot)
+  const isOnDesk = agentIds.includes(agentId)
+  const previous = result?.agentId === agentId ? result : undefined
+  if (slot !== 'manager' && !isOnDesk && previous === undefined) return office
+  const isGood = reason === 'answer'
   const desk: DeskState = { agentIds: agentIds.filter(id => id !== agentId) }
   if (tool !== undefined) desk.tool = tool
   if (target !== undefined) desk.target = target
   if (last !== undefined) desk.last = last
-  const isCounted =
-    reason === 'answer' && slot !== 'manager' && agentIds.includes(agentId)
-  if (count > 0 || isCounted) desk.count = count + (isCounted ? 1 : 0)
+  const isRun = reason !== 'aborted' && slot !== 'manager'
+  const taken = isOnDesk ? undefined : previous?.isGood
+  const done = count + (isRun && isGood ? 1 : 0) - (taken === true ? 1 : 0)
+  const bad = failed + (isRun && !isGood ? 1 : 0) - (taken === false ? 1 : 0)
+  if (done > 0) desk.count = done
+  if (bad > 0) desk.failed = bad
+  if (isRun) {
+    const tasks = tasksOf(office.agents?.[agentId])
+    desk.result = {
+      agentId,
+      isGood,
+      outcome: clean(outcome ?? (isGood ? 'done' : 'failed')),
+      tasks: tasks.length === 0 ? (previous?.tasks ?? []) : tasks,
+    }
+  } else if (result !== undefined && taken === undefined) {
+    desk.result = result
+  }
   if (desk.agentIds.length === 0 && reason !== 'aborted') {
-    desk.mark = reason === 'answer' ? 'done' : 'failed'
-    desk.until = until
+    desk.mark = isGood ? 'done' : 'failed'
+    desk.until = now + MARK_MS
     if (outcome !== undefined) desk.outcome = clean(outcome)
   }
 
   return withDesk(office, slot, desk)
 }
 
+// A failed mark outlives its expiry: it stands until the desk's next run.
 export const expire = (office: Office, slot: string, until: number): Office => {
-  const { agentIds, tool, count, target, last, until: marked } = deskIn(office, slot)
+  const { until: marked, mark, outcome, ...desk } = deskIn(office, slot)
   if (marked !== until) return office
-  const desk: DeskState = { agentIds }
-  if (tool !== undefined) desk.tool = tool
-  if (count !== undefined) desk.count = count
-  if (target !== undefined) desk.target = target
-  if (last !== undefined) desk.last = last
+  if (mark === 'failed') {
+    Object.assign(desk, { mark }, outcome === undefined ? {} : { outcome })
+  }
   const kept = withDesk(office, slot, desk)
   if (kept.agents === undefined) return kept
   const onDesk = new Set(
@@ -281,7 +308,7 @@ const sameJson = (a: unknown, b: unknown): boolean =>
 const noteOf = (info: AgentInfo): Note =>
   Object.fromEntries(
     Object.entries({
-      label: info.label === undefined ? undefined : clean(info.label.split(/\r\n|[\n\u0085\u2028\u2029]/)[0]!),
+      label: info.label === undefined ? undefined : firstLine(info.label),
       model: info.model === undefined ? undefined : clean(info.model),
       started: info.startTime,
       tokens: info.tokenCount,
@@ -360,10 +387,14 @@ export const resetCounts = (office: Office): Office => {
   return {
     ...rest,
     desks: Object.fromEntries(
-      Object.entries(office.desks).map(([slot, { count: _, last: __, ...desk }]) => [
-        slot,
-        desk,
-      ]),
+      Object.entries(office.desks).map(
+        ([slot, { count: _, failed: _failed, last: _last, result: _result, ...desk }]) => {
+          if (desk.mark !== 'failed') return [slot, desk]
+          const { mark: _mark, until: _until, outcome: _outcome, ...cleared } = desk
+
+          return [slot, cleared]
+        },
+      ),
     ),
   }
 }
@@ -374,7 +405,9 @@ export const isWorking = (desk: DeskState | undefined): boolean =>
 export const lookOf = (desk: DeskState | undefined, now: number): Look => {
   if (isWorking(desk)) return 'working'
 
-  return desk?.mark !== undefined && (desk.until ?? 0) > now ? desk.mark : 'idle'
+  if (desk?.mark === 'failed') return 'failed'
+
+  return desk?.mark === 'done' && (desk.until ?? 0) > now ? 'done' : 'idle'
 }
 
 export const frameOf = (ticks: number, slot: string): 0 | 1 | 2 | 3 =>
@@ -390,15 +423,25 @@ export const sceneOf = (office: Office, slot: string, now: number): Look => {
 const crowd = (desk: DeskState): string =>
   desk.agentIds.length > 1 ? `x${desk.agentIds.length}` : ''
 
+const runsOf = (desk: DeskState | undefined): number =>
+  (desk?.count ?? 0) + (desk?.failed ?? 0)
+
 const counted = (desk: DeskState | undefined, text: string): string =>
-  (desk?.count ?? 0) >= 1 ? `${desk?.count} · ${text}` : text
+  runsOf(desk) >= 1 ? `${runsOf(desk)} · ${text}` : text
+
+const plural = (count: number, one: string): string =>
+  `${count} ${one}${count === 1 ? '' : 's'}`
+
+const idleText = (desk: DeskState | undefined): string =>
+  runsOf(desk) >= 1 ? plural(runsOf(desk), 'run') : 'idle'
 
 export const statusText = (
   desk: DeskState | undefined,
   now: number,
 ): string => {
   const look = lookOf(desk, now)
-  if (look !== 'working' || desk === undefined) return counted(desk, look)
+  if (desk === undefined || look === 'idle') return idleText(desk)
+  if (look !== 'working') return counted(desk, look)
 
   return counted(desk, ['working', crowd(desk), desk.tool].filter(Boolean).join(' '))
 }
@@ -414,7 +457,7 @@ export const deskStatus = (
 ): string => {
   const desk = office.desks[slot]
   const look = lookOf(desk, now)
-  if (desk === undefined || look === 'idle') return cut(counted(desk, 'idle'), width)
+  if (desk === undefined || look === 'idle') return cut(idleText(desk), width)
   if (look === 'done') {
     return cut(counted(desk, ['done', desk.outcome].filter(Boolean).join(' ')), width)
   }
@@ -426,7 +469,7 @@ export const deskStatus = (
   return cut(counted(desk, parts.length === 0 ? 'working' : parts.join(' ')), width)
 }
 
-const crewCounts = (office: Office): { working: number; done: number } => {
+const crewCounts = (office: Office): { working: number; done: number; failed: number } => {
   const desks = Object.entries(office.desks).filter(
     ([slot]) => slot !== 'manager' && DESKS.some(([one]) => one === slot),
   )
@@ -434,15 +477,18 @@ const crewCounts = (office: Office): { working: number; done: number } => {
   return {
     working: desks.reduce((sum, [, desk]) => sum + desk.agentIds.length, 0),
     done: desks.reduce((sum, [, desk]) => sum + (desk.count ?? 0), 0),
+    failed: desks.reduce((sum, [, desk]) => sum + (desk.failed ?? 0), 0),
   }
 }
 
 export const headerText = (office: Office, width: number): string => {
-  const { working, done } = crewCounts(office)
+  const { working, done, failed } = crewCounts(office)
   const { percent, usd, fiveHour, sevenDay } = office.usage ?? {}
   const segments = [
-    `${working} working`,
+    ...(isWorking(office.desks.manager) ? ['manager busy'] : []),
+    plural(working, 'agent'),
     `${done} done`,
+    ...(failed === 0 ? [] : [`${failed} failed`]),
     ...(percent === undefined ? [] : [`ctx ${Math.round(percent)}%`]),
     ...(fiveHour === undefined ? [] : [`5h ${Math.round(fiveHour)}%`]),
     ...(sevenDay === undefined ? [] : [`7d ${Math.round(sevenDay)}%`]),
@@ -454,9 +500,9 @@ export const headerText = (office: Office, width: number): string => {
 }
 
 export const crewSummary = (office: Office): string => {
-  const { working, done } = crewCounts(office)
+  const { working, done, failed } = crewCounts(office)
 
-  return `crew: ${working} working · ${done} done`
+  return `crew: ${working} working · ${done} done${failed === 0 ? '' : ` · ${failed} failed`}`
 }
 
 const agentNote = (office: Office, desk: DeskState | undefined, look: Look) => {
@@ -474,14 +520,10 @@ export const taskText = (
   count: 1 | 2,
 ): string[] => {
   const desk = office.desks[slot]
-  const note = agentNote(office, desk, lookOf(desk, now))
-  const parts = [
-    ...new Set(
-      [note?.label, note?.desc]
-        .filter(Boolean)
-        .map(one => clean(one!.split(/\r\n|[\n\u0085\u2028\u2029]/)[0]!)),
-    ),
-  ]
+  const look = lookOf(desk, now)
+  const parts =
+    (look === 'working' ? undefined : desk?.result?.tasks) ??
+    tasksOf(agentNote(office, desk, look))
 
   return Array.from({ length: count }, (_, at) => cut(parts[at] || ' ', width))
 }
@@ -505,7 +547,11 @@ export const meterText = (
   width: number,
 ): string => {
   const desk = office.desks[slot]
-  const note = lookOf(desk, now) === 'working' ? agentNote(office, desk, 'working') : undefined
+  const look = lookOf(desk, now)
+  if (look === 'idle' && desk?.result !== undefined) {
+    return cut(`last ${desk.result.outcome}`, width)
+  }
+  const note = look === 'working' ? agentNote(office, desk, 'working') : undefined
   if (note === undefined) return ' '
   const { started, model, effort } = note
   const time = started === undefined ? '' : elapsed(now - started)
@@ -535,7 +581,7 @@ const rankOf = (office: Office, slot: string, now: number): number => {
   const look = lookOf(desk, now)
   if (look === 'working') return isWaiting(office, desk!) ? 1 : 0
 
-  return look === 'idle' ? 3 : 2
+  return look === 'done' ? 2 : look === 'failed' ? 3 : 4
 }
 
 export const arrange = (
@@ -569,11 +615,14 @@ export const arrange = (
     const line = ordered.slice(from, from + count)
     from += count
     lines.push(line)
-    if (isInfo) line.filter(slot => ranks.get(slot)! < 3).forEach(slot => info.add(slot))
+    if (!isInfo) continue
+    line
+      .filter(slot => ranks.get(slot)! < 3 || office.desks[slot]?.result !== undefined)
+      .forEach(slot => info.add(slot))
   }
   const roster = ordered
     .slice(from)
-    .map(slot => labelOf(slot) + (ranks.get(slot)! < 3 ? '*' : ''))
+    .map(slot => labelOf(slot) + (ranks.get(slot)! < 3 ? '*' : ranks.get(slot) === 3 ? '!' : ''))
     .join('  ')
 
   return {

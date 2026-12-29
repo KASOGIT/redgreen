@@ -129,7 +129,7 @@ test('no two desks share the same idle frame', () => {
 })
 
 test('the stamps are 5 by 5, in the palette alphabet, and differ', () => {
-  for (const stamp of [STAMPS.done, STAMPS.failed]) {
+  for (const stamp of [STAMPS.done, STAMPS.failed, STAMPS.waiting]) {
     expect(stamp).toHaveLength(5)
     for (const line of stamp) {
       expect(line).toHaveLength(5)
@@ -140,9 +140,11 @@ test('the stamps are 5 by 5, in the palette alphabet, and differ', () => {
     expect(opaque(stamp)).toBeGreaterThan(0)
   }
   expect(STAMPS.done).not.toEqual(STAMPS.failed)
+  expect(STAMPS.waiting).not.toEqual(STAMPS.done)
+  expect(STAMPS.waiting).not.toEqual(STAMPS.failed)
 })
 
-const LOOKS = ['idle', 'working', 'done', 'failed'] as const
+const LOOKS = ['idle', 'working', 'done', 'failed', 'waiting'] as const
 
 test('composeDesk packs 16 by 8 cells of three numbers, as the cell rule says', () => {
   for (const slot of SLOTS) {

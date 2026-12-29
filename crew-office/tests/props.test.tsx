@@ -133,7 +133,7 @@ const waiting = (on: any) =>
     agents: { a1: { status: 'waiting' } },
   })
 
-test('a desk whose agent is waiting is drawn as the undimmed idle art with no stamp, and says waiting', async ($, on) => {
+test('a desk whose agent is waiting is drawn as the undimmed idle art with its bubble, and says waiting', async ($, on) => {
   world(on)
   waiting(on)
 

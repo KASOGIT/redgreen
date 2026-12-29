@@ -16,8 +16,9 @@ import {
   world,
 } from './kit'
 
-// Spec: a desk counts the subagent runs that ended done, and shows the count as
-// `N · ` before its status once it is 1 or more. The persisted field is `count`.
+// Spec: a desk counts the subagent runs that ended, done or failed, and shows
+// them as `N · ` before its status once there is one, or as `N runs` when idle.
+// The runs that ended done are persisted as `count`, the others as `failed`.
 
 const SESSION = { cwd: '/', surface: 'terminal', isInteractive: true } as const
 const MANY = Array.from({ length: 14 }, (_, i) => `a${i + 1}`)
@@ -61,7 +62,7 @@ const pixelTexts = async ($: any) => {
 
 // A success counts, and the count prefixes the status.
 
-test('a successful run shows 1 · done, then 1 · idle after 5000 ms', async ($, on) => {
+test('a successful run shows 1 · done, then 1 run after 5000 ms', async ($, on) => {
   const { clock } = world(on)
 
   await run($, 'crew:debugger-analyst')
@@ -71,10 +72,10 @@ test('a successful run shows 1 · done, then 1 · idle after 5000 ms', async ($,
   expect(await rowsOn($, 'terminal')).toContain('debugger: 1 · done')
 
   await clock.advance(1)
-  await expectRows($, { debugger: '1 · idle' })
+  await expectRows($, { debugger: '1 run' })
 })
 
-test('three successful runs show 3 · done, then 3 · idle', async ($, on) => {
+test('three successful runs show 3 · done, then 3 runs', async ($, on) => {
   const { clock } = world(on)
 
   await run($, 'crew:debugger-analyst')
@@ -83,7 +84,7 @@ test('three successful runs show 3 · done, then 3 · idle', async ($, on) => {
   await expectRows($, { debugger: '3 · done' })
 
   await clock.advance(5000)
-  await expectRows($, { debugger: '3 · idle' })
+  await expectRows($, { debugger: '3 runs' })
 })
 
 test('the count prefixes the text of a working desk, with its tool', async ($, on) => {
@@ -108,25 +109,25 @@ test('the count prefixes the text of a crowded desk', async ($, on) => {
   await expectRows($, { debugger: '1 · working x2' })
 })
 
-test('a run that fails after a success shows 1 · failed, then 1 · idle', async ($, on) => {
+test('a run that fails after a success shows 2 · failed, and still does after 5000 ms', async ($, on) => {
   const { clock } = world(on)
 
   await run($, 'crew:debugger-analyst')
   await run($, 'crew:debugger-analyst', 'error')
-  await expectRows($, { debugger: '1 · failed' })
+  await expectRows($, { debugger: '2 · failed' })
 
   await clock.advance(5000)
-  await expectRows($, { debugger: '1 · idle' })
+  await expectRows($, { debugger: '2 · failed' })
 })
 
-test('a desk that never succeeded keeps its text without a prefix', async ($, on) => {
+test('a desk whose only run failed counts it, and keeps saying so', async ($, on) => {
   const { clock } = world(on)
 
   await run($, 'crew:debugger-analyst', 'error')
-  await expectRows($, { debugger: 'failed' })
+  await expectRows($, { debugger: '1 · failed' })
 
   await clock.advance(5000)
-  await expectRows($)
+  await expectRows($, { debugger: '1 · failed' })
 })
 
 test('each desk counts on its own', async ($, on) => {
@@ -140,9 +141,9 @@ test('each desk counts on its own', async ($, on) => {
   await clock.advance(5000)
 
   await expectRows($, {
-    debugger: '1 · idle',
-    'test-runner': '3 · idle',
-    guest: '1 · idle',
+    debugger: '1 run',
+    'test-runner': '3 runs',
+    guest: '1 run',
   })
 })
 
@@ -158,17 +159,17 @@ test('a run the agent list reports completed counts once', async ($, on) => {
   await expectRows($, { debugger: '1 · done' })
 })
 
-// Failures and aborts do not count.
+// A failure counts as a run, an abort does not.
 
 for (const reason of ['error', 'refusal'] as const) {
-  test(`a ${reason} after a success leaves the count at 1`, async ($, on) => {
+  test(`a ${reason} after a success makes 2 runs`, async ($, on) => {
     const { clock } = world(on)
 
     await run($, 'crew:test-runner')
     await run($, 'crew:test-runner', reason)
     await clock.advance(5000)
 
-    await expectRows($, { 'test-runner': '1 · idle' })
+    await expectRows($, { 'test-runner': '2 · failed' })
   })
 }
 
@@ -178,19 +179,19 @@ test('an aborted run after a success leaves the count at 1 and the desk idle', a
   await run($, 'crew:test-runner')
   await run($, 'crew:test-runner', 'aborted')
 
-  await expectRows($, { 'test-runner': '1 · idle' })
+  await expectRows($, { 'test-runner': '1 run' })
 })
 
-test('a refusal on a fresh desk shows failed with no count', async ($, on) => {
+test('a refusal on a fresh desk shows failed as its first run', async ($, on) => {
   world(on)
 
   await run($, 'crew:test-runner', 'refusal')
 
-  await expectRows($, { 'test-runner': 'failed' })
+  await expectRows($, { 'test-runner': '1 · failed' })
 })
 
 for (const status of ['failed', 'killed'] as const) {
-  test(`a run the agent list reports ${status} after a success leaves the count at 1`, async ($, on) => {
+  test(`a run the agent list reports ${status} after a success makes 2 runs`, async ($, on) => {
     const { clock } = world(on, {
       agents: [agent('a2', 'crew:test-runner', status)],
     })
@@ -200,7 +201,7 @@ for (const status of ['failed', 'killed'] as const) {
     await clock.advance(2000)
     await clock.settle()
 
-    await expectRows($, { 'test-runner': `1 · failed` })
+    await expectRows($, { 'test-runner': '2 · failed' })
   })
 }
 
@@ -290,7 +291,7 @@ test('a resumed agent that ends done counts again', async ($, on) => {
   await expectRows($, { debugger: '2 · done' })
 
   await clock.advance(5000)
-  await expectRows($, { debugger: '2 · idle' })
+  await expectRows($, { debugger: '2 runs' })
 })
 
 // The pixel layout.
@@ -302,7 +303,7 @@ test('the short status carries the count in every state', async ($, on) => {
   expect(await pixelStatus($, 'debugger')).toBe('1 · done 0s')
 
   await clock.advance(5000)
-  expect(await pixelStatus($, 'debugger')).toBe('1 · idle')
+  expect(await pixelStatus($, 'debugger')).toBe('1 run')
 
   await spawn($, 'crew:debugger-analyst')
   expect(await pixelStatus($, 'debugger')).toBe('1 · working')
@@ -315,7 +316,7 @@ test('the short status carries the count in every state', async ($, on) => {
 
   await finishTurn($, 'answer', 'a2')
   await finishTurn($, 'error', 'a3')
-  expect(await pixelStatus($, 'debugger')).toBe('2 · error')
+  expect(await pixelStatus($, 'debugger')).toBe('3 · error')
 })
 
 test('a count of 2 shows 2 · Bash while the desk works with Bash', async ($, on) => {
@@ -329,7 +330,7 @@ test('a count of 2 shows 2 · Bash while the desk works with Bash', async ($, on
   expect(await pixelStatus($, 'reviewer')).toBe('2 · Bash ls')
 })
 
-test('a desk with no success keeps the short status it had', async ($, on) => {
+test('a desk with no run ended keeps the short status it had', async ($, on) => {
   world(on)
 
   await spawn($, 'crew:debugger-analyst')
@@ -359,7 +360,7 @@ test('the text rows read <label>: <count> · <status> on every surface', async (
   await run($, 'crew:debugger-analyst')
   await clock.advance(5000)
 
-  await expectRows($, { debugger: '3 · idle' })
+  await expectRows($, { debugger: '3 runs' })
 })
 
 // The count is persisted.
@@ -376,7 +377,7 @@ test('the count is written to the stored office and survives the mark expiry', a
   await clock.settle()
 
   expect(stored().desks['debugger-analyst'].count).toBe(2)
-  await expectRows($, { debugger: '2 · idle' })
+  await expectRows($, { debugger: '2 runs' })
 })
 
 test('a stored count shows after a reload, with its mark and its expiry', async ($, on) => {
@@ -390,12 +391,12 @@ test('a stored count shows after a reload, with its mark and its expiry', async 
   })
 
   await $.session.start(SESSION)
-  await expectRows($, { debugger: '3 · idle', 'test-runner': '2 · done' })
+  await expectRows($, { debugger: '3 runs', 'test-runner': '2 · done' })
 
   await clock.advance(3000)
   await clock.settle()
 
-  await expectRows($, { debugger: '3 · idle', 'test-runner': '2 · idle' })
+  await expectRows($, { debugger: '3 runs', 'test-runner': '2 runs' })
 })
 
 test('a stored count keeps counting after a reload', async ($, on) => {
@@ -475,7 +476,7 @@ for (const source of ['startup', 'clear'] as const) {
     world(on)
     classicBottom(on)
     const { stored } = idleAtThree(on)
-    await expectRows($, { debugger: '3 · idle' })
+    await expectRows($, { debugger: '3 runs' })
 
     await sessionStart($, source)
 
@@ -496,7 +497,7 @@ for (const source of ['resume', 'compact', 'fork'] as const) {
 
     await sessionStart($, source)
 
-    await expectRows($, { debugger: '3 · idle' })
+    await expectRows($, { debugger: '3 runs' })
   })
 }
 
@@ -507,7 +508,7 @@ test('the native session.start event, with no source, keeps the counts', async (
 
   await $.session.start(SESSION)
 
-  await expectRows($, { debugger: '3 · idle' })
+  await expectRows($, { debugger: '3 runs' })
 })
 
 test('a reset touches only the counts', async ($, on) => {

@@ -158,7 +158,7 @@ test('a refused turn shows refused', async ($, on) => {
   const { agentId } = await spawn($, 'crew:test-runner')
   await finishTurn($, 'refusal', agentId)
 
-  expect(await status($, 'test-runner')).toBe('refused')
+  expect(await status($, 'test-runner')).toBe('1 · refused')
 })
 
 test('a turn that errors shows error', async ($, on) => {
@@ -166,11 +166,11 @@ test('a turn that errors shows error', async ($, on) => {
 
   await run($, 'crew:test-runner', 'error')
 
-  expect(await status($, 'test-runner')).toBe('error')
+  expect(await status($, 'test-runner')).toBe('1 · error')
 })
 
 for (const ended of ['failed', 'killed'] as const) {
-  test(`an agent the poll finds ${ended} leaves a failed mark with the text failed`, async ($, on) => {
+  test(`an agent the poll finds ${ended} leaves a failed mark with the text 1 · failed`, async ($, on) => {
     const { clock } = world(on, {
       agents: [agentInfo('a1', 'crew:test-runner', ended)],
     })
@@ -179,7 +179,7 @@ for (const ended of ['failed', 'killed'] as const) {
     await clock.advance(2000)
     await clock.settle()
 
-    expect(await status($, 'test-runner')).toBe('failed')
+    expect(await status($, 'test-runner')).toBe('1 · failed')
   })
 }
 
@@ -203,13 +203,13 @@ const OFFICE = {
 }
 
 for (const [name, usage, bodyColumns, want] of [
-  ['54 columns', { percent: 41, usd: 0.4 }, 54, '2 working · 1 done · ctx 41% · ~$0.40'],
-  ['30 columns drops the cost', { percent: 41, usd: 0.4 }, 30, '2 working · 1 done · ctx 41%'],
-  ['25 columns drops the context too', { percent: 41, usd: 0.4 }, 25, '2 working · 1 done'],
-  ['the cost to two decimals', { percent: 41, usd: 12.3 }, 54, '2 working · 1 done · ctx 41% · ~$12.30'],
-  ['a cost of 0', { percent: 41, usd: 0 }, 54, '2 working · 1 done · ctx 41%'],
-  ['no cost', { percent: 41 }, 54, '2 working · 1 done · ctx 41%'],
-  ['no usage', undefined, 54, '2 working · 1 done'],
+  ['54 columns', { percent: 41, usd: 0.4 }, 54, 'manager busy · 2 agents · 1 done · ctx 41% · ~$0.40'],
+  ['50 columns drops the cost', { percent: 41, usd: 0.4 }, 50, 'manager busy · 2 agents · 1 done · ctx 41%'],
+  ['41 columns drops the context too', { percent: 41, usd: 0.4 }, 41, 'manager busy · 2 agents · 1 done'],
+  ['the cost to two decimals', { percent: 41, usd: 12.3 }, 54, 'manager busy · 2 agents · 1 done · ctx 41% · ~$12.30'],
+  ['a cost of 0', { percent: 41, usd: 0 }, 54, 'manager busy · 2 agents · 1 done · ctx 41%'],
+  ['no cost', { percent: 41 }, 54, 'manager busy · 2 agents · 1 done · ctx 41%'],
+  ['no usage', undefined, 54, 'manager busy · 2 agents · 1 done'],
 ] as const) {
   test(`the header at scale 1, ${name}, reads ${want}`, async ($, on) => {
     world(on)
@@ -223,7 +223,7 @@ test('the header at scale 2 reads the same', async ($, on) => {
   world(on)
   seedOffice(on, { ...OFFICE, usage: { percent: 41, usd: 0.4 } })
 
-  expect(await header($, 100, 80)).toBe('2 working · 1 done · ctx 41% · ~$0.40')
+  expect(await header($, 100, 80)).toBe('manager busy · 2 agents · 1 done · ctx 41% · ~$0.40')
 })
 
 test('the header is the first text of the pane, at both scales', async ($, on) => {
@@ -241,14 +241,14 @@ test('the header is the first text of the pane, at both scales', async ($, on) =
   }
 })
 
-test('the manager alone is not counted as working', async ($, on) => {
+test('the manager alone is named, not counted among the agents', async ($, on) => {
   world(on)
   seedOffice(on, {
     desks: { manager: { agentIds: ['main'] } },
     deskOf: { main: 'manager' },
   })
 
-  expect(await header($)).toBe('0 working · 0 done')
+  expect(await header($)).toBe('manager busy · 0 agents · 0 done')
 })
 
 test('the header follows the poll: agents on crew desks, finished runs, usage and cost', async ($, on) => {
@@ -267,7 +267,7 @@ test('the header follows the poll: agents on crew desks, finished runs, usage an
   await clock.advance(2000)
   await clock.settle()
 
-  expect(await header($)).toBe('2 working · 1 done · ctx 41% · ~$0.40')
+  expect(await header($)).toBe('manager busy · 2 agents · 1 done · ctx 41% · ~$0.40')
 })
 
 // The text list keeps today's rows, with no header and no status keys.

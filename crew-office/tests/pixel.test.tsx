@@ -95,7 +95,7 @@ test('the short status is working, a tool, x<N>, x<N> and a tool, done or failed
     'test-runner', 'working',
     'researcher', 'x2',
     'debugger', 'Bash',
-    'architect', 'error',
+    'architect', '1 · error',
     'reviewer', '1 · done 0s',
     'guest', 'x2 Edit',
   ])
@@ -365,7 +365,7 @@ for (const [status, shown] of [
     await clock.settle()
 
     await expectRows($, {
-      'test-runner': status === 'completed' ? '1 · done' : shown,
+      'test-runner': shown === 'working' ? shown : `1 · ${shown}`,
     })
   })
 }

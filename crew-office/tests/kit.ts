@@ -578,8 +578,8 @@ export const expectRows = async (
 export type Look = 'idle' | 'working' | 'done' | 'failed' | 'waiting'
 
 // T2: a working desk is its plain working frame whatever the tool. A waiting
-// desk is the undimmed idle art with no stamp, as the done and failed desks
-// are (those two carry their corner stamp at x 11..15, y 0..4).
+// desk is the undimmed idle art, as the done and failed desks are, and the three
+// carry their corner stamp at x 11..15, y 0..4.
 export const spritePixels = (
   slot: string,
   look: Look,
@@ -590,7 +590,7 @@ export const spritePixels = (
 
   return art.map((line, y) =>
     line.split('').map((one, x) => {
-      if (look === 'done' || look === 'failed') {
+      if (look === 'done' || look === 'failed' || look === 'waiting') {
         const stamp = STAMPS[look]
         const mark = x >= 11 && y <= 4 ? stamp[y]?.[x - 11] : undefined
         if (mark !== undefined && mark !== '.') return PALETTE[mark]

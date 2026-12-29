@@ -119,7 +119,8 @@ export const cards = (
     <Box flexDirection="row" flexWrap="wrap" columnGap={2} rowGap={1}>
       {DESKS.map(([slot, label]) => {
         const look = sceneOf(office, slot, now)
-        const isActive = look === 'working' || look === 'waiting'
+        const hasLines =
+          look === 'working' || look === 'waiting' || office.desks[slot]?.result !== undefined
 
         return (
           <Box flexDirection="column" width={CARD_COLUMNS}>
@@ -136,12 +137,12 @@ export const cards = (
             <Box key={`status-${slot}`}>
               <Text wrap="truncate-end">{deskStatus(office, slot, now, Infinity)}</Text>
             </Box>
-            {isActive ? (
+            {hasLines ? (
               <Box key={`meter-${slot}`}>
                 <Text wrap="truncate-end">{meterText(office, slot, now, Infinity)}</Text>
               </Box>
             ) : null}
-            {isActive ? (
+            {hasLines ? (
               <Box key={`task-${slot}`}>
                 <Text wrap="truncate-end">{taskText(office, slot, now, Infinity, 1)[0]}</Text>
               </Box>

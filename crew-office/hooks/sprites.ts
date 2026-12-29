@@ -688,7 +688,8 @@ export const SPRITES: Record<
   },
 }
 
-export const STAMPS: { done: string[]; failed: string[] } = {
+export const STAMPS: { done: string[]; failed: string[]; waiting: string[] } = {
   done: ['....g', '...gg', 'g.gg.', 'ggg..', '.g...'],
   failed: ['r...r', '.r.r.', '..r..', '.r.r.', 'r...r'],
+  waiting: ['yyyyy', 'ykyky', 'yyyyy', '.y...', '.....'],
 }

@@ -84,7 +84,7 @@ const pixel = (
 ): number | undefined => {
   const sprite = SPRITES[slot]!
   const art = look === 'working' ? sprite[`work${frame}`] : sprite.idle
-  if (look === 'done' || look === 'failed') {
+  if (look === 'done' || look === 'failed' || look === 'waiting') {
     const mark = x >= 11 && y <= 4 ? STAMPS[look][y]?.[x - 11] : undefined
     if (mark !== undefined && mark !== '.') return PALETTE[mark]
   }

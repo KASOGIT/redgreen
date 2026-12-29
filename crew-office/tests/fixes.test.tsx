@@ -181,7 +181,7 @@ test('R3b a desk marked failed refused by the turn keeps mark failed and outcome
   expect(desk.outcome).toBe('refused')
   expect(desk.count ?? 0).toBe(0)
   const ui = await mountPane($, 'terminal', 54)
-  expect(await statusOf(ui, 'test-runner')).toBe('refused')
+  expect(await statusOf(ui, 'test-runner')).toBe('1 · refused')
   await ui.unmount()
 })
 

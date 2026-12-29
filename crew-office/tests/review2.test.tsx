@@ -319,7 +319,7 @@ test('Q11 a stored office from before the desks were retired: the header counts 
     deskOf: { a9: 'implementer' },
   }
 
-  expect(headerText(office, 60)).toBe('0 working · 1 done')
+  expect(headerText(office, 60)).toBe('0 agents · 1 done')
 })
 
 test('Q11 an agent stored on a retired desk lands on the desk of its type when it starts a new turn', async ($, on) => {

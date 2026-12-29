@@ -26,24 +26,24 @@ test('a finished turn marks the desk done, then idle after 5000 ms', async ($, o
   )
 
   await clock.advance(1)
-  await expectRows($, { 'test-runner': '1 · idle' })
+  await expectRows($, { 'test-runner': '1 run' })
 })
 
-test('an errored turn marks the desk failed, then idle after 5000 ms', async ($, on) => {
+test('an errored turn marks the desk failed, and still does after 5000 ms', async ($, on) => {
   const { clock } = world(on)
 
   await spawn($, 'crew:test-runner')
   await finishTurn($, 'error', 'a1')
 
-  await expectRows($, { 'test-runner': 'failed' })
+  await expectRows($, { 'test-runner': '1 · failed' })
 
   await clock.advance(4999)
   expect(await rowsOn($, 'terminal')).toEqual(
-    expectedRows({ 'test-runner': 'failed' }),
+    expectedRows({ 'test-runner': '1 · failed' }),
   )
 
   await clock.advance(1)
-  await expectRows($)
+  await expectRows($, { 'test-runner': '1 · failed' })
 })
 
 test('a refused turn marks the desk failed', async ($, on) => {
@@ -52,7 +52,7 @@ test('a refused turn marks the desk failed', async ($, on) => {
   await spawn($, 'crew:test-runner')
   await finishTurn($, 'refusal', 'a1')
 
-  await expectRows($, { 'test-runner': 'failed' })
+  await expectRows($, { 'test-runner': '1 · failed' })
 })
 
 test('an aborted turn leaves the desk idle at once, with no mark', async ($, on) => {
@@ -114,7 +114,7 @@ for (const reason of ['answer', 'error'] as const) {
     await finishTurn($, reason, 'a1')
     await spawn($, 'crew:test-runner')
 
-    const shown = reason === 'answer' ? '1 · working' : 'working'
+    const shown = '1 · working'
     await expectRows($, { 'test-runner': shown })
 
     await clock.advance(5000)

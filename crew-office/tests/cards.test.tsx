@@ -102,7 +102,7 @@ for (const surface of CARD_SURFACES) {
       expect(buttons.map(buttonText)).toEqual(DESKS.map(([, label]) => label))
       expect(buttons.map(one => one.props.hotkey)).toEqual(['0', '1', '2', '3', '4', '5', '6'])
       expect(rasters).toHaveLength(0)
-      expect(header).toBe('2 working · 3 done · ctx 40%')
+      expect(header).toBe('2 agents · 3 done · ctx 40%')
       expect(roster).toBe(undefined)
     })
   }
@@ -235,7 +235,7 @@ for (const surface of CARD_SURFACES) {
       'done 12s',
       'error',
       'waiting',
-      '3 · idle',
+      '3 runs',
       'idle',
     ])
     expect(active).toEqual(['test-runner', 'architecture-planner'])

@@ -77,7 +77,7 @@ test('an old mark expiry does not clear a newer mark', async ($, on) => {
 
   await clock.advance(3000)
   await clock.settle()
-  await expectRows($, { 'test-runner': '2 · idle' })
+  await expectRows($, { 'test-runner': '2 runs' })
 })
 
 test('a spawn recorded after its agent already finished leaves the desk done', async ($, on) => {
