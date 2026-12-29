@@ -14,18 +14,18 @@ Rules:
 - Never push, open a PR or message anyone without asking. Never commit to a protected branch.
 - Write only: `CLAUDE.md`, `.claude/rules/tdd.md`, `.claude/rules/<kind>.md` for the kinds step 1 found, `.claude/crew.json`, what `crew-vendor` writes, and (step 6) the local settings override. Nothing else, and nothing in `~/.claude`, except the rename or delete a clash or keep/take decision calls for, done only with the user's OK.
 - Templates are in `${CLAUDE_PLUGIN_ROOT}/skills/adopt/templates/`. Fill the `<PLACEHOLDERS>` from what you found.
-- The script is `${CLAUDE_PLUGIN_ROOT}/bin/crew-vendor` (also on PATH while the plugin is enabled).
+- The script is `${CLAUDE_PLUGIN_ROOT}/hooks/crew-vendor`. Always call it by that full path.
 
 ## Update mode
 
 When `.claude/crew.lock.json` already exists, the repo is adopted. Update mode is self-contained and replaces steps 1 to 7 (no inspection, no questions, no project facts, no plugin switch-off). Do this instead.
 
-This skill runs only where the plugin is enabled. In a repo where step 6 turned it off locally, `/crew:adopt` is unknown there: run the same steps with the script by its path in a plugin checkout or install (`<plugin root>/bin/crew-vendor plan|apply|check .`), or use the repo's own `/crew-update` skill (it proposes the update as a pull request and follows this keep/take procedure), or re-enable the plugin for the session.
+This skill runs only where the plugin is enabled. In a repo where step 6 turned it off locally, `/crew:adopt` is unknown there: run the same steps with the script by its path in a plugin checkout or install (`<plugin root>/hooks/crew-vendor plan|apply|check .`), or use the repo's own `/crew-update` skill (it proposes the update as a pull request and follows this keep/take procedure), or re-enable the plugin for the session.
 
-1. Run `crew-vendor plan .` and show the summary and the diffs.
+1. Run `"${CLAUDE_PLUGIN_ROOT}/hooks/crew-vendor" plan .` and show the summary and the diffs.
 2. For each EDITED file, ask: keep or take. Take: delete the file, so the apply installs the plugin version (this replaces the local file, so only after the user chose take). Keep: first move the local change to a differently named file (for example a project skill) and give it a different frontmatter `name:` too, otherwise `crew-vendor` reports a name CLASH. Then delete the vendored file so `apply` restores it. `apply` refuses while a vendored file is edited.
 3. Wait for the person's OK on the plan, with every keep or take decided. Do not run `apply` before it.
-4. Run `crew-vendor apply .`, then `crew-vendor check .` and show the result.
+4. Run `"${CLAUDE_PLUGIN_ROOT}/hooks/crew-vendor" apply .`, then `"${CLAUDE_PLUGIN_ROOT}/hooks/crew-vendor" check .` and show the result.
 5. Offer a commit on a branch (never a protected branch, staging by explicit path). Never push.
 
 ## 1. Inspect (read-only)
@@ -49,7 +49,7 @@ At most five questions, each with your best guess as the default: which areas ar
 
 ## 3. Plan, then wait
 
-Run `crew-vendor plan .` (the plan itself writes nothing, and nothing else is written before the OK). Show its output and, next to it, every project file you will create or modify, one line each, and what you leave alone. At most 30 lines of your own. List `.claude/crew.json` among them with the content it will get: the keys and values of the crew config template filled from step 2, with `managerModel: opus` and `confirmRed: true` by default (the workflow's evidence is all on Opus), a different model only when the repo's owner asks for one; `crew-vendor` writes `model: <value>` into the copied `feature` skill. If the plan reports a CLASH (a file the repo already has with the same name as a crew file) or local edits, list them: the user decides per file, as in update mode (keep or take, where take replaces the local file only after the user chose it, or rename the local file and give it a different frontmatter `name:`), and you do not apply the copy until they have. After resolving a clash, run `crew-vendor plan .` again (re-plan) and show the new plan. Wait for an explicit OK on the last plan.
+Run `"${CLAUDE_PLUGIN_ROOT}/hooks/crew-vendor" plan .` (the plan itself writes nothing, and nothing else is written before the OK). Show its output and, next to it, every project file you will create or modify, one line each, and what you leave alone. At most 30 lines of your own. List `.claude/crew.json` among them with the content it will get: the keys and values of the crew config template filled from step 2, with `managerModel: opus` and `confirmRed: true` by default (the workflow's evidence is all on Opus), a different model only when the repo's owner asks for one; `crew-vendor` writes `model: <value>` into the copied `feature` skill. If the plan reports a CLASH (a file the repo already has with the same name as a crew file) or local edits, list them: the user decides per file, as in update mode (keep or take, where take replaces the local file only after the user chose it, or rename the local file and give it a different frontmatter `name:`), and you do not apply the copy until they have. After resolving a clash, run `"${CLAUDE_PLUGIN_ROOT}/hooks/crew-vendor" plan .` again (re-plan) and show the new plan. Wait for an explicit OK on the last plan.
 
 ## 4. Write the project facts
 
@@ -60,7 +60,7 @@ Run `crew-vendor plan .` (the plan itself writes nothing, and nothing else is wr
 
 ## 5. Copy the plugin in
 
-Only when the plan had no clash or local edit: run `crew-vendor apply .`. It writes the agents, the skills and the hook scripts under `.claude/`, merges the hook entries into `.claude/settings.json` without touching other keys or hooks, and writes `.claude/crew.lock.json`. It also copies the `/crew-update` skill and `.claude/hooks/crew/crew-update.sh`, so the repo can update itself; mention it. A repo that wants a weekly pull request sets `"updateWorkflow": true` in `.claude/crew.json`, and the next apply adds `.github/workflows/crew-update.yml`. Then run `crew-vendor check .` and show the result. Verify the commands you wrote into `CLAUDE.md` exist in the repo's scripts.
+Only when the plan had no clash or local edit: run `"${CLAUDE_PLUGIN_ROOT}/hooks/crew-vendor" apply .`. It writes the agents, the skills and the hook scripts under `.claude/`, merges the hook entries into `.claude/settings.json` without touching other keys or hooks, and writes `.claude/crew.lock.json`. It also copies the `/crew-update` skill and `.claude/hooks/crew/crew-update.sh`, so the repo can update itself; mention it. A repo that wants a weekly pull request sets `"updateWorkflow": true` in `.claude/crew.json`, and the next apply adds `.github/workflows/crew-update.yml`. Then run `"${CLAUDE_PLUGIN_ROOT}/hooks/crew-vendor" check .` and show the result. Verify the commands you wrote into `CLAUDE.md` exist in the repo's scripts.
 
 ## 6. Turn the plugin off for the person running this
 
@@ -68,4 +68,4 @@ If the user has the plugin enabled themselves, they would now see every agent tw
 
 ## 7. Finish
 
-Show a table of what you created, changed and skipped. Tell the user: commit `CLAUDE.md` and `.claude/` (the lock file included, `.claude/settings.local.json` excluded, so suggest adding it to `.gitignore` if it is not already); teammates then need nothing, and `/feature <requirement>` starts the workflow. To update later, run this skill again (update mode), or run `crew-vendor plan|apply|check .` by its path from a plugin checkout, or `/crew-update` in the repo, since the plugin is off here; `crew-vendor check .` shows whether the copy is behind or edited. Offer, but do not do, a commit on a new branch (for example `chore/crew-setup`, staging by explicit path) and a PR. Ask before either.
+Show a table of what you created, changed and skipped. Tell the user: commit `CLAUDE.md` and `.claude/` (the lock file included, `.claude/settings.local.json` excluded, so suggest adding it to `.gitignore` if it is not already); teammates then need nothing, and `/feature <requirement>` starts the workflow. To update later, run this skill again (update mode), or run `<plugin root>/hooks/crew-vendor plan|apply|check .` from a plugin checkout, or `/crew-update` in the repo, since the plugin is off here; its `check` shows whether the copy is behind or edited. Offer, but do not do, a commit on a new branch (for example `chore/crew-setup`, staging by explicit path) and a PR. Ask before either.

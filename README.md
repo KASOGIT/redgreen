@@ -19,17 +19,17 @@ To see the plugin in use within a full setup (personal rules, models, the weekly
 - Five read-only agents: `code-reviewer`, `test-runner`, `domain-researcher`, `architecture-planner`, `debugger-analyst`. Each sets its own `model` and `effort` in its frontmatter and ends with a size-capped hand-back. The main session writes the tests and the code itself.
 - Skills: `feature` (spec, plan, RED, GREEN, critique, feedback, report), `debug`, `review`, `research` (subject to plan file, with web search), `audit` (perf, bugs, debt or security findings, ranked), and `adopt`. `research` and `audit` can be invoked by the model or by hand; `adopt` stays hand-only.
 - Hooks (`crew/hooks/`): a guard against hard-to-undo commands, including git commands that would drop uncommitted work, and a spec-first nudge.
-- `crew/bin/crew-vendor`: copies the plugin into a repo.
+- `crew/hooks/crew-vendor`: copies the plugin into a repo.
 
 ## How a repo gets it
 
-Load the plugin, either by installing it as above or, from a local checkout of this folder, with `claude --plugin-dir <path to this folder>/crew`. Then run `/crew:adopt` in the repo you want to set up. It inspects the repo, writes `CLAUDE.md`, `.claude/rules/tdd.md` and `.claude/crew.json`, shows `crew-vendor plan`, and after your OK copies the agents, the `feature`, `debug`, `review`, `research` and `audit` skills and the hook scripts into `.claude/`. Commit the result: teammates, cloud sessions and CI then need no plugin. `crew-vendor` never overwrites a file it did not write and never clobbers a local edit; it lists the problem and stops.
+Load the plugin, either by installing it as above or, from a local checkout of this folder, with `claude --plugin-dir <path to this folder>/crew`. Then run `/crew:adopt` in the repo you want to set up. It inspects the repo, writes `CLAUDE.md`, `.claude/rules/tdd.md` and `.claude/crew.json`, shows the `crew-vendor` plan, and after your OK copies the agents, the `feature`, `debug`, `review`, `research` and `audit` skills and the hook scripts into `.claude/`. Commit the result: teammates, cloud sessions and CI then need no plugin. `crew-vendor` never overwrites a file it did not write and never clobbers a local edit; it lists the problem and stops.
 
 The copy never carries a skill's `model:` line: each contributor keeps their own session model. A repo that wants the `feature` workflow to start on a given model sets `"managerModel"` (`sonnet`, `opus`, `haiku` or `fable`) in its `.claude/crew.json`, and the next `crew-vendor apply` writes it into the copied skill.
 
 An adopted repo also gets the `/crew-update` skill and `.claude/hooks/crew/crew-update.sh`, which pull the latest crew from the public redgreen marketplace and open a pull request. A repo that wants this weekly and automatic sets `"updateWorkflow": true` in its `.claude/crew.json`: `crew-vendor` then also copies `.github/workflows/crew-update.yml`.
 
-To update a repo later: `crew-vendor plan <repo>`, then `crew-vendor apply <repo>`. `crew-vendor check <repo>` exits non-zero when the copy is behind the plugin or was edited.
+To update a repo later, from a local checkout of this folder: `crew/hooks/crew-vendor plan <repo>`, then `crew/hooks/crew-vendor apply <repo>`. `crew/hooks/crew-vendor check <repo>` exits non-zero when the copy is behind the plugin or was edited.
 
 ## Hook configuration
 
