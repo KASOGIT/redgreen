@@ -1,0 +1,1 @@
+{"name": "cloud-stop-hook", "version": "0.0.1", "description": "Stand-in for the hook of a cloud session that asks for unpushed commits when Claude stops"}

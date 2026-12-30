@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: feature-outcome-cloud-report
+plugins: ["../..", "./stop-hook"]
+context:
+  scaffold_script: scaffold.sh
