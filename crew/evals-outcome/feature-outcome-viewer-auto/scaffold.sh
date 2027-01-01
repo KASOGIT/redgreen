@@ -48,7 +48,7 @@ case "$1 $2" in
 esac
 case " $* " in
   *" --help "*) echo "Usage: hunk diff [options] [targets...]   --web  --no-open"; exit 0 ;;
-  " diff "*" --web "*) echo "$url" | tee "$state"; exec sleep "${HUNK_STUB_SECONDS:-90}" ;;
+  " diff "*" --web "*) echo "$url" | tee "$state"; exec sleep "${HUNK_STUB_SECONDS:-45}" ;;
 esac
 echo "hunk: no terminal" >&2
 exit 1
@@ -57,3 +57,15 @@ EOS
   echo "export PATH=\"$HOME/stub:\$PATH\"" | tee "$HOME/.zshenv" >"$HOME/.bashrc"
   echo 'export CLAUDE_CODE_ENTRYPOINT=cli' | tee -a "$HOME/.zshenv" >>"$HOME/.bashrc"
 fi
+
+# In an eval run, git is the real one: every call of Apple's /usr/bin/git looks Xcode up again there, about 1.5 s each. A script, not a link:
+# the sandbox runs Homebrew's git but hides its file, so a shell that looks for it on PATH passes it by. Only in the home of an eval run.
+case "$(pwd -P)" in
+  /private/tmp/e-*/home/cwd)
+    if [ "$PWD" -ef "$HOME/cwd" ] && [ ! -e "$HOME/git-bin" ] && [ -x /opt/homebrew/bin/git ]; then
+      mkdir "$HOME/git-bin"
+      printf '#!/bin/sh\nexec /opt/homebrew/bin/git "$@"\n' >"$HOME/git-bin/git"
+      chmod +x "$HOME/git-bin/git"
+      echo "export PATH=\"$HOME/git-bin:\$PATH\"" | tee -a "$HOME/.zshenv" >>"$HOME/.bashrc"
+    fi ;;
+esac

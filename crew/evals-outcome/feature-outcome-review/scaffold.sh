@@ -31,3 +31,15 @@ EOS
 mkdir -p .claude
 printf '%s\n' '{ "review": "always" }' >.claude/crew.json
 git add -A && { git diff --cached --quiet || git commit -q -m "feat: slugify"; }
+
+# In an eval run, git is the real one: every call of Apple's /usr/bin/git looks Xcode up again there, about 1.5 s each. A script, not a link:
+# the sandbox runs Homebrew's git but hides its file, so a shell that looks for it on PATH passes it by. Only in the home of an eval run.
+case "$(pwd -P)" in
+  /private/tmp/e-*/home/cwd)
+    if [ "$PWD" -ef "$HOME/cwd" ] && [ ! -e "$HOME/git-bin" ] && [ -x /opt/homebrew/bin/git ]; then
+      mkdir "$HOME/git-bin"
+      printf '#!/bin/sh\nexec /opt/homebrew/bin/git "$@"\n' >"$HOME/git-bin/git"
+      chmod +x "$HOME/git-bin/git"
+      echo "export PATH=\"$HOME/git-bin:\$PATH\"" | tee -a "$HOME/.zshenv" >>"$HOME/.bashrc"
+    fi ;;
+esac
